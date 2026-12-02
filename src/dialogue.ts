@@ -100,9 +100,26 @@ const lines: Record<BossId, { before: Line[]; after: Line[] }> = {
       { who: 'mimiko', text: '……最後まで、楽しませてもらったの。' },
     ],
   },
+  'mimiko-human': {
+    before: [
+      { who: 'mimiko', text: 'あれ？　そこにいるの、あたしなの？' },
+      { who: 'mimiko-human', text: 'そうなの。今夜のこと、まだ一行も書いてないの。' },
+      { who: 'mimiko', text: 'だったら、もうひと勝負してから書くのね。' },
+      { who: 'mimiko-human', text: 'ふわっ。しおりを挟んだから、続きを始めるの。' },
+    ],
+    after: [
+      { who: 'mimiko-human', text: '負けちゃったの。自分に負けるのも、ちょっと悔しいのね。' },
+      { who: 'mimiko', text: 'じゃあ、今の勝負はふたりで書くの。' },
+      { who: 'mimiko-human', text: 'うん。ペン、もう一本あるの。' },
+    ],
+  },
 };
 export function dialogue(_player: PlayerId, boss: BossId, moment: 'before' | 'after'): Line[] { return lines[boss][moment]; }
 export function midDialogue(player: PlayerId, boss: BossId, stage = 1): Line[] {
+  if (boss === 'mimiko-human') return [
+    { who: player, text: 'ふわっ。ノートの向こうに、誰かいるの。' },
+    { who: boss, text: 'インクが出るか、試し書きに付き合ってほしいの。' },
+  ];
   if (boss === 'etokichi' && stage === 5) return [
     { who: boss, text: '先に来て、待ってたよー。' },
     { who: player, text: 'エトキチ！　先回りしていたのね。' },
@@ -125,6 +142,7 @@ export const BATTLE_COMMENTS: Record<BossId, string> = {
   etokichi: 'ついてきてよー、キチ！', neo: 'まだまだ、ここからだよ！',
   obsidia: 'ふふ。よそ見は禁物ですわ。', chappy: '次も、よく見てください。',
   claudine: 'ふふ、ここからですね。', jinrai: '……逃がさへんよ。', minerva: 'あなたの力、見せて。',
+  'mimiko-human': '最後まで読めるかな？',
 };
 export const FINAL_COMMENTS: Partial<Record<BossId, string>> = {
   neo: '最後は、このキーに全部込めるよ！',
@@ -132,6 +150,7 @@ export const FINAL_COMMENTS: Partial<Record<BossId, string>> = {
   claudine: '素敵なひとときでしたね。\n最後は、想い出に残る一幕を。',
   jinrai: '……見せたるわ。ウチの本気を。',
   minerva: 'ここまで追い詰められるなんて……\n次が本当に最後の技よ。',
+  'mimiko-human': '書きかけの七頁。\n最後まで読んでほしいの。',
 };
 export const ENDINGS: Record<PlayerId, string[]> = { mimiko: [
   '朝の光が、天文台の窓を照らした。',

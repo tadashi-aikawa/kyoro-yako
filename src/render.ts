@@ -30,8 +30,8 @@ import { SWEEP_CHARGE, SWEEP_MOVE, SWEEP_PERIOD, SWEEP_SHOTS, sweepStep, sweepTa
 import { GRAPH_FADE, GRAPH_LINE_WIDTH, graphEdgeState, graphNodeState } from './patterns/obsidia-graph';
 import { FIELD, MAX_BOMBS, MAX_POWER } from './rules';
 import { drawScenery } from './stage-scenery';
-import { NAMES, STAGES } from './stages';
-import { GAME_TITLE, INVITATION, RECORDS } from './story';
+import { EXTRA_STAGE, NAMES, STAGES, STORY_STAGE_COUNT } from './stages';
+import { EXTRA_RECORD, GAME_TITLE, INVITATION, RECORDS } from './story';
 import { wrapBattleComment, wrapDialogue } from './text-layout';
 import { drawUltimateCutin, ultimateCutin } from './ultimate-cutin';
 
@@ -1439,7 +1439,7 @@ export class Renderer {
     c.fillRect(0, FIELD.h - curtain, FIELD.w, curtain);
     const [japanese, english] = STAGES[game.stage - 1].title.split('〜').map((part) => part.trim());
     const fade = Math.min(1, (180 - age) / 30);
-    const lines = [`S T A G E   ${game.stage}`, japanese, english];
+    const lines = [game.stage === EXTRA_STAGE ? 'E X T R A' : `S T A G E   ${game.stage}`, japanese, english];
     const wash = c.createLinearGradient(0, 0, FIELD.w, 0);
     wash.addColorStop(0, '#080b1800'); wash.addColorStop(0.3, '#080b18bb'); wash.addColorStop(0.7, '#080b18bb'); wash.addColorStop(1, '#080b1800');
     c.globalAlpha = Math.min(1, age / 30) * fade;
@@ -1540,9 +1540,12 @@ export class Renderer {
     notebookBookmark(c, 598, 34, 12, 30, '#9b697a');
     this.uiText('owlery', 448, 38, 10, '#a1b6ad');
     this.text('みみこの冒険ノート', 448, 59, 13, '#f0dfbb');
-    for (let i = 0; i < STAGES.length; i++) {
+    if (game.stage === EXTRA_STAGE) {
+      this.uiText('EXTRA', 528, 93, 12, '#ecd187', 'center');
+    }
+    for (let i = 0; game.stage !== EXTRA_STAGE && i < STORY_STAGE_COUNT; i++) {
       const x = 456 + i * 34; const current = i === game.stage - 1;
-      if (i < STAGES.length - 1) {
+      if (i < STORY_STAGE_COUNT - 1) {
         c.strokeStyle = i < game.stage - 1 ? '#9ca891' : '#3b5159'; c.lineWidth = 0.6;
         c.beginPath(); c.moveTo(x + 8, 87); c.lineTo(x + 26, 87); c.stroke();
       }
@@ -1649,13 +1652,14 @@ export class Renderer {
     if (ultimateCutin(game.boss, game.phase?.pattern) && game.cutin > 0) c.fillRect(0, 0, 640, 480);
     else c.fillRect(32, 16, 384, 448);
     if (game.scene === 'clear') {
-      this.text('この階の勝負、勝ったの！', 224, 115, 24, '#ffebc2', 'center');
-      const record = RECORDS[game.stage - 1];
+      const extra = game.stage === EXTRA_STAGE;
+      this.text(extra ? 'EXTRA CLEAR' : 'この階の勝負、勝ったの！', 224, 115, 24, '#ffebc2', 'center');
+      const record = extra ? EXTRA_RECORD : RECORDS[game.stage - 1];
       this.card(56, 162, 336, 145, '#1e2837', '#64766a');
       this.uiText(record.title, 72, 184, 15, '#eadbb9', 'left', 300);
       record.lines.forEach((line, i) => { this.uiText(line, 72, 224 + i * 25, 12, '#d8ded4', 'left', 300); });
       this.uiText(`クリアボーナス  ${game.clearBonus.toLocaleString()}`, 224, 345, 14, '#fff', 'center');
-      this.uiText(game.practice ? 'Z  タイトルへ' : game.stage === 5 ? 'Z  エンディングへ' : 'Z  次の階へ', 224, 399, 13, '#e0d4f8', 'center');
+      this.uiText(game.practice || extra ? 'Z  タイトルへ' : game.stage === STORY_STAGE_COUNT ? 'Z  エンディングへ' : 'Z  次の階へ', 224, 399, 13, '#e0d4f8', 'center');
     }
     if (game.scene === 'pause') { this.text('PAUSE', 224, 139, 32, '#ffebc2', 'center'); this.overlayMenu(['再開', 'タイトルへ戻る', 'やり直し'], game.menu); }
     if (game.scene === 'gameover') { this.text('GAME OVER', 224, 139, 32, '#ffb9c8', 'center'); this.overlayMenu(['コンティニュー', 'タイトルへ戻る'], game.menu); }

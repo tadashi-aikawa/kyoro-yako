@@ -31,6 +31,8 @@ it('宣言した全画像は配置済みで、各面に自機・中ボス・専�
   expect(stageImages(3)).toEqual(expect.arrayContaining(['image:claudine-ultimate', 'image:chappy-stand', 'image:claudine-bloom-closed-sprite']));
   expect(stageImages(4)).toEqual(expect.arrayContaining(['image:jinrai-ultimate', 'image:jinrai-kiss-sprite']));
   expect(stageImages(5)).toEqual(expect.arrayContaining(['image:minerva-ultimate', 'image:minerva-solo-prayer-sprite']));
+  expect(stageImages(5)).not.toContain('image:mimiko-human-stand');
+  expect(stageImages(6)).toEqual(expect.arrayContaining(['image:mimiko-stand', 'image:mimiko-human-stand', 'image:mimiko-human-sprite']));
   for (const { boss } of REPRISES) expect(stageImages(5)).toEqual(expect.arrayContaining([`image:${boss}-face`, `image:${boss}-cast-sprite`]));
 });
 

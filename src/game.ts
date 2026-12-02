@@ -22,6 +22,7 @@ import { jinraiCloneScene } from './patterns/jinrai-clone';
 import { createIssen, type Issen, issenScene } from './patterns/jinrai-issen';
 import { KISS_FADE, updateJinraiHeart } from './patterns/jinrai-kiss';
 import { type Thunderbolt, type Thunderstorm, thunderPosition } from './patterns/jinrai-thunder';
+import { emitMimiko } from './patterns/mimiko';
 import { dawnPosition, emitMinerva, eyeX, interviewPosition } from './patterns/minerva';
 import { updateStarFlightSource } from './patterns/minerva-flight';
 import { gravityScene } from './patterns/minerva-inquiry';
@@ -33,7 +34,7 @@ import { emitObsidia, sweepPosition, tags } from './patterns/obsidia';
 import { type GraphEdge, type GraphNode, updateObsidiaGraph } from './patterns/obsidia-graph';
 import { Pool } from './pool';
 import { autoCollect, bulletContact, bulletSpeed, circlesHit, type Difficulty, deathbomb, density, FIELD, type ItemKind, MAX_BOMBS, MAX_POWER, newExtends, type PlayerId, pointValue, safeLoad, safeSave } from './rules';
-import { type BossId, midPhases, NAMES, type Phase, STAGES } from './stages';
+import { type BossId, EXTRA_STAGE, midPhases, NAMES, type Phase, STAGES, STORY_STAGE_COUNT } from './stages';
 import { readRecords } from './story';
 import { ULTIMATE_CUTINS, ULTIMATE_SECOND_STAMP, ULTIMATE_TITLE, ultimateCueFrame, ultimateCutin, ultimateTimeline } from './ultimate-cutin';
 
@@ -178,7 +179,7 @@ export class Game {
   private readonly pressed = new Set<string>();
   private lastBossShotFrame = -1;
   private readonly params = new URLSearchParams(location.search);
-  private unlocked = safeLoad('owlery-unlocked', 1, (s) => Math.max(1, Math.min(STAGES.length, Number(s) || 1)));
+  private unlocked = safeLoad('owlery-unlocked', 1, (s) => Math.max(1, Math.min(STORY_STAGE_COUNT, Number(s) || 1)));
   get unlockedStages(): number { return this.unlocked; }
 
   // 道中の単体テストは題字と暗幕を省略し、waveの時計を直接検証できる。
@@ -313,19 +314,20 @@ export class Game {
       return this.bgm.cue;
     }
     let cue: BgmCue | null;
+    const stage = STAGES[this.stage - 1];
     const lastbossQuiet = (this.scene === 'movie' && this.movieName === 'lastboss') || (this.scene === 'transition' && !!this.transition?.startsWith('lastboss'));
     const postBossQuiet = this.postBoss && (this.scene === 'movie' || this.scene === 'transition');
     if (this.scene === 'movie') cue = this.movieName === 'lastboss' ? 'stage-dawn' : this.movieName && this.movies.usesAudio(this.movieName) ? null : this.movieName === 'opening' ? 'stage-gate' : this.movieName === 'jinrai-gift' ? 'boss-jinrai' : this.movieName === 'minerva-finale' ? 'boss-minerva' : 'ending';
-    else if (this.scene === 'transition') cue = lastbossQuiet ? 'stage-dawn' : this.postBoss ? `boss-${STAGES[this.stage - 1].boss}` as BgmCue : null;
-    else if (this.scene === 'departure') cue = `boss-${STAGES[this.stage - 1].boss}` as BgmCue;
+    else if (this.scene === 'transition') cue = lastbossQuiet ? 'stage-dawn' : this.postBoss ? stage.bossBgm : null;
+    else if (this.scene === 'departure') cue = stage.bossBgm;
     else if (this.scene === 'gift') cue = 'boss-jinrai';
-    else if (this.scene === 'arrival') cue = this.midboss ? STAGES[this.stage - 1].bgm : `boss-${STAGES[this.stage - 1].boss}` as BgmCue;
+    else if (this.scene === 'arrival') cue = this.midboss ? stage.bgm : stage.bossBgm;
     else if (this.scene === 'clear') cue = null;
     else if (this.scene === 'ending' || this.scene === 'credits') cue = 'ending';
     else if (['title', 'difficulty', 'player', 'practice', 'option', 'help', 'notebook'].includes(this.scene)) cue = 'title';
-    else if (this.scene === 'dialogue' && (this.afterDialogue === 'boss' || this.afterDialogue === 'clear' || this.afterDialogue === 'gift')) cue = `boss-${STAGES[this.stage - 1].boss}` as BgmCue;
-    else if (this.phase && !this.midboss) cue = `boss-${STAGES[this.stage - 1].boss}` as BgmCue;
-    else cue = STAGES[this.stage - 1].bgm;
+    else if (this.scene === 'dialogue' && (this.afterDialogue === 'boss' || this.afterDialogue === 'clear' || this.afterDialogue === 'gift')) cue = stage.bossBgm;
+    else if (this.phase && !this.midboss) cue = stage.bossBgm;
+    else cue = stage.bgm;
     // 最終カットインでも聞き続けたボス曲の音量を保ち、専用SE側の音量で強調する。
     const multiplier = this.scene === 'credits' ? 1 - creditsFade(this.creditsFrame) : lastbossQuiet || postBossQuiet ? 0.35 : 1;
     if (!this.media || this.media.ensure(cue, this.scene === 'movie' ? this.movieName : undefined)) this.bgm.sync(cue, false, multiplier, this.scene === 'credits' ? 1 / 60 : 1);
@@ -351,12 +353,12 @@ export class Game {
       return;
     }
     if (this.scene === 'clear' && this.accept()) {
-      if (this.practice) this.returnToTitle();
-      else if (this.stage < STAGES.length) this.startStage(this.stage + 1);
+      if (this.practice || this.stage === EXTRA_STAGE) this.returnToTitle();
+      else if (this.stage < STORY_STAGE_COUNT) this.startStage(this.stage + 1);
       else this.startMovies(ENDING_MOVIES, () => this.startEnding());
       return;
     }
-    const counts: Partial<Record<Scene, number>> = { title: 5, difficulty: 4, player: PLAYERS.length, practice: this.unlocked, option: 2, notebook: STAGES.length, pause: 3, gameover: 2 };
+    const counts: Partial<Record<Scene, number>> = { title: 5, difficulty: 4, player: PLAYERS.length, practice: this.unlocked, option: 2, notebook: STORY_STAGE_COUNT, pause: 3, gameover: 2 };
     const count = counts[this.scene] ?? 1;
     if (this.just('ArrowDown')) this.menu = (this.menu + 1) % count;
     if (this.just('ArrowUp')) this.menu = (this.menu + count - 1) % count;
@@ -396,7 +398,10 @@ export class Game {
         this.menu = 0;
         if (selected === 0) this.scene = this.resumeScene;
         if (selected === 1) this.returnToTitle();
-        if (selected === 2) this.startStage(this.stage);
+        if (selected === 2) {
+          if (this.stage === EXTRA_STAGE) this.startRun();
+          this.startStage(this.stage);
+        }
         break;
       }
       case 'gameover': if (this.menu === 0) { this.startRun(); this.startStage(this.stage); } else this.returnToTitle(); this.menu = 0; break;
@@ -502,7 +507,7 @@ export class Game {
       this.updateParticles();
       if (this.transitionFrame >= (this.transition === 'boss-defeat-flash' ? 8 : 90)) {
         if (this.transition === 'boss-defeat-flash') this.transition = 'boss-defeat-in';
-        else if (this.stage >= 4) {
+        else if (this.stage === 4 || this.stage === 5) {
           this.transition = undefined;
           this.startMovies([this.stage === 4 ? 'jinrai-gift' : 'minerva-finale'], () => this.startAfterBossConversation());
         } else this.transition = 'boss-defeat-hold';
@@ -611,7 +616,11 @@ export class Game {
     this.pendingLifeLoss = 1;
     this.invulnFrames = 120;
     this.clearBullets(); this.shots.clear(); this.enemies.clear(); this.items.clear(); this.particles.clear(); this.clones.clear();
-    this.highScore = safeLoad(`owlery-high-${this.difficulty}`, 0, (s) => Number(s) || 0);
+    if (stage === EXTRA_STAGE) {
+      this.power = 3;
+      this.bombFrames = 0;
+    }
+    this.highScore = stage === EXTRA_STAGE ? 0 : safeLoad(`owlery-high-${this.difficulty}`, 0, (s) => Number(s) || 0);
     this.messageFrames = 0;
     if (this.media) this.syncBgm();
   }
@@ -813,10 +822,12 @@ export class Game {
       else this.startConversation(STAGES[this.stage - 1].boss, 'before', 'boss');
       return;
     }
-    const interval = [135, 120, 108, 96, 88][this.stage - 1];
+    const interval = [135, 120, 108, 96, 88, 92][this.stage - 1];
     if ((t < 2310 || (t > 2710 && t < bossAt - 120)) && t % interval === 20) {
       const wave = Math.floor(t / interval);
-      const kinds: WaveKind[] = ['arc', 'chevron', 'cross', 'serpent', 'ring', 'pincer', 'threeWay', 'orbit', 'return', 'sweep'];
+      const kinds: WaveKind[] = this.stage === EXTRA_STAGE
+        ? ['chevron', 'serpent', 'ring', 'pincer', 'orbit', 'sweep']
+        : ['arc', 'chevron', 'cross', 'serpent', 'ring', 'pincer', 'threeWay', 'orbit', 'return', 'sweep'];
       // 面と前後半で順序を変える。練習では同じ編隊を再現できる。
       const order = wave + (this.stage - 1) * 3 + (t > 2710 ? 4 : 0);
       const kind = kinds[order % kinds.length];
@@ -1247,6 +1258,7 @@ export class Game {
   private emitPattern(pattern: string): void {
     const t = this.phaseFrame - 105;
     if (this.phase?.kind === 'normal') emitBossNormal(this, pattern, t);
+    else if (this.boss === 'mimiko-human') emitMimiko(this, pattern, t);
     else if (pattern.startsWith('jinrai')) emitJinraiPattern(this, pattern, t);
     else if (pattern === 'etoile') emitEtokichi(this, t);
     else if (pattern === 'galaxyFlash' || pattern === 'galaxyFlashDawn') emitGalaxyFlash(this, t);
@@ -1663,7 +1675,10 @@ export class Game {
     this.score += Math.round(value);
     const gained = newExtends(old, this.score);
     if (gained) { this.lives += gained; this.audio.play('extend'); this.message = 'EXTEND!'; this.messageFrames = 100; }
-    if (this.score > this.highScore) { this.highScore = this.score; safeSave(`owlery-high-${this.difficulty}`, String(this.highScore)); }
+    if (this.score > this.highScore) {
+      this.highScore = this.score;
+      if (this.stage !== EXTRA_STAGE) safeSave(`owlery-high-${this.difficulty}`, String(this.highScore));
+    }
   }
 
   spark(x: number, y: number, color: string, count: number): void {
@@ -1687,14 +1702,15 @@ export class Game {
     this.postBoss = false;
     this.clearBonus = bonus;
     this.addScore(this.clearBonus);
-    this.unlocked = Math.max(this.unlocked, Math.min(STAGES.length, this.stage + 1));
+    this.scene = 'clear';
+    if (this.stage === EXTRA_STAGE) return;
+    this.unlocked = Math.max(this.unlocked, Math.min(STORY_STAGE_COUNT, this.stage + 1));
     safeSave('owlery-unlocked', String(this.unlocked));
     if (!this.collectedRecords.includes(this.stage)) {
       this.collectedRecords.push(this.stage);
       this.collectedRecords.sort((a, b) => a - b);
       safeSave('owlery-records', this.collectedRecords.join(','));
     }
-    this.scene = 'clear';
   }
 
   get debugState(): Record<string, string | number | null> {

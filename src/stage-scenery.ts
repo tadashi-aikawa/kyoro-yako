@@ -1,6 +1,6 @@
 import type { Game } from './game';
 import { FIELD } from './rules';
-import { STAGES } from './stages';
+import { EXTRA_STAGE, STAGES } from './stages';
 
 const TAU = Math.PI * 2;
 
@@ -13,6 +13,10 @@ function tiles(distance: number, speed: number, height: number, draw: (y: number
 // 床・遠景・手前の構造を別々の速度で流す。弾と予告より暗く描く。
 export function drawScenery(c: CanvasRenderingContext2D, game: Game): void {
   const distance = game.sceneryDistance;
+  if (game.stage === EXTRA_STAGE) {
+    drawWritingRoom(c, distance);
+    return;
+  }
   c.save(); c.lineWidth = 1;
   // 中央だけ抽象空間にせず、端の建築と同じ素材・色で一枚の道を描く。
   const floors = ['#18272b', '#231f2f', '#202b30', '#252633', '#202c3a'];
@@ -137,6 +141,42 @@ export function drawScenery(c: CanvasRenderingContext2D, game: Game): void {
       }
     });
   }
+  c.restore();
+}
+
+function drawWritingRoom(c: CanvasRenderingContext2D, distance: number): void {
+  c.save();
+  c.fillStyle = '#17221f'; c.fillRect(0, 0, FIELD.w, FIELD.h);
+  c.fillStyle = '#232d24'; c.fillRect(48, 0, 288, FIELD.h);
+  c.lineWidth = 1;
+  c.strokeStyle = '#5f655039';
+  c.beginPath(); c.moveTo(68.5, 0); c.lineTo(68.5, FIELD.h);
+  c.moveTo(315.5, 0); c.lineTo(315.5, FIELD.h); c.stroke();
+  tiles(distance, 0.72, 26, (y) => {
+    c.fillStyle = '#96a58b19'; c.fillRect(49, y, 286, 1);
+  });
+  tiles(distance, 0.72, 234, (y, index) => {
+    c.fillStyle = '#131c19'; c.fillRect(54, y, 284, 5);
+    for (const x of [57, 327]) {
+      c.fillStyle = '#121a17'; c.fillRect(x, y + 17, 5, 199);
+      for (const hole of [28, 80, 132, 184]) {
+        c.beginPath(); c.arc(x + 2.5, y + hole, 3.8, 0, TAU); c.fill();
+      }
+    }
+    const x = 115 + Math.abs(index * 61) % 88;
+    c.strokeStyle = '#090f0f66'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(x, y + 89); c.bezierCurveTo(x + 35, y + 34, x + 72, y + 145, x + 100, y + 84); c.stroke();
+  });
+  tiles(distance, 1.03, 181, (y) => {
+    for (const x of [0, FIELD.w - 46]) {
+      c.fillStyle = '#28291f'; c.fillRect(x, y, 46, 177);
+      c.strokeStyle = '#8a785833'; c.lineWidth = 1; c.strokeRect(x + 4, y + 5, 37, 167);
+      const light = c.createRadialGradient(x + 23, y + 65, 1, x + 23, y + 65, 39);
+      light.addColorStop(0, '#e4ad5c3d'); light.addColorStop(1, '#e4ad5c00');
+      c.fillStyle = light; c.fillRect(x - 16, y + 26, 78, 78);
+      c.fillStyle = '#a8854b'; c.fillRect(x + 21, y + 59, 4, 11);
+    }
+  });
   c.restore();
 }
 

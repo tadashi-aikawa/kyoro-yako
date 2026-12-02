@@ -1,11 +1,13 @@
 import type { BgmCue } from './bgm';
 
-export type BossId = 'etokichi' | 'neo' | 'obsidia' | 'jinrai' | 'claudine' | 'chappy' | 'minerva';
+export type BossId = 'etokichi' | 'neo' | 'obsidia' | 'jinrai' | 'claudine' | 'chappy' | 'minerva' | 'mimiko-human';
 export type PhaseKind = 'normal' | 'spell' | 'midboss' | 'finale';
 export interface Phase { name: string; spell: boolean; duration: number; hp: number; pattern: string; kind: PhaseKind; }
-export interface Stage { title: string; boss: BossId; mid: BossId; bgm: BgmCue; colors: [string, string, string]; phases: Phase[]; }
+export interface Stage { title: string; boss: BossId; mid: BossId; bgm: BgmCue; bossBgm: BgmCue; colors: [string, string, string]; phases: Phase[]; }
 
-export const STAGE_DPS = [32.4, 48.6, 48.6, 64.8, 64.8] as const;
+export const STORY_STAGE_COUNT = 5;
+export const EXTRA_STAGE = STORY_STAGE_COUNT + 1;
+export const STAGE_DPS = [32.4, 48.6, 48.6, 64.8, 64.8, 64.8] as const;
 export const PHASE_SECONDS = { normal: 14, spell: 25, midboss: 18, finale: 60 } as const;
 export const PHASE_LIMIT = { normal: 40, spell: 60, midboss: 45, finale: Infinity } as const;
 export function phaseHp(stage: number, kind: PhaseKind): number {
@@ -16,7 +18,7 @@ function phase(stage: number, name: string, kind: PhaseKind, pattern: string, du
 }
 export const STAGES: Stage[] = [
   {
-    title: '梟楼の門 〜 Owlery Gate', boss: 'neo', mid: 'etokichi', bgm: 'stage-gate', colors: ['#111d42', '#253c72', '#e8c974'],
+    title: '梟楼の門 〜 Owlery Gate', boss: 'neo', mid: 'etokichi', bgm: 'stage-gate', bossBgm: 'boss-neo', colors: ['#111d42', '#253c72', '#e8c974'],
     phases: [
       phase(1, '通常攻撃・はじめの一打', 'normal', 'neoTripleTap'),
       phase(1, 'QWERTY流星群', 'spell', 'keyRain'),
@@ -28,7 +30,7 @@ export const STAGES: Stage[] = [
     ],
   },
   {
-    title: '知識の書庫 〜 Vault of Links', boss: 'obsidia', mid: 'obsidia', bgm: 'stage-archive', colors: ['#101436', '#413273', '#aa8add'],
+    title: '知識の書庫 〜 Vault of Links', boss: 'obsidia', mid: 'obsidia', bgm: 'stage-archive', bossBgm: 'boss-obsidia', colors: ['#101436', '#413273', '#aa8add'],
     phases: [
       phase(2, '通常攻撃・書庫の巡回', 'normal', 'obsidiaShelves'),
       phase(2, '断捨離', 'spell', 'clean'),
@@ -40,7 +42,7 @@ export const STAGES: Stage[] = [
     ],
   },
   {
-    title: '梟楼の回廊 〜 Gallery of the Owlery', boss: 'claudine', mid: 'chappy', bgm: 'stage-top', colors: ['#3f3541', '#ac7a62', '#f9ddb0'],
+    title: '梟楼の回廊 〜 Gallery of the Owlery', boss: 'claudine', mid: 'chappy', bgm: 'stage-top', bossBgm: 'boss-claudine', colors: ['#3f3541', '#ac7a62', '#f9ddb0'],
     phases: [
       phase(3, '通常攻撃・整列', 'normal', 'claudinePetalArc'),
       phase(3, '余白のサーキット', 'spell', 'trim'),
@@ -55,7 +57,7 @@ export const STAGES: Stage[] = [
     ],
   },
   {
-    title: '忍び寄る夜桜 〜 Night of the Thunder', boss: 'jinrai', mid: 'jinrai', bgm: 'stage-sakura', colors: ['#101b40', '#5c325e', '#f3a5bd'],
+    title: '忍び寄る夜桜 〜 Night of the Thunder', boss: 'jinrai', mid: 'jinrai', bgm: 'stage-sakura', bossBgm: 'boss-jinrai', colors: ['#101b40', '#5c325e', '#f3a5bd'],
     phases: [
       phase(4, '通常攻撃・忍び足', 'normal', 'jinraiRapidFan'),
       phase(4, '宵の誘い', 'spell', 'jinraiKiss'),
@@ -71,7 +73,7 @@ export const STAGES: Stage[] = [
     ],
   },
   {
-    title: '暁の天文台 〜 Observatory at Dawn', boss: 'minerva', mid: 'etokichi', bgm: 'stage-dawn', colors: ['#642e4d', '#b86c67', '#ffe4ab'],
+    title: '暁の天文台 〜 Observatory at Dawn', boss: 'minerva', mid: 'etokichi', bgm: 'stage-dawn', bossBgm: 'boss-minerva', colors: ['#642e4d', '#b86c67', '#ffe4ab'],
     phases: [
       phase(5, '通常攻撃・仮説の星図', 'normal', 'minervaStarFan'),
       phase(5, 'セブンフォールド・サーベイ', 'spell', 'sevenRings'),
@@ -86,6 +88,19 @@ export const STAGES: Stage[] = [
       phase(5, 'オウル・オブ・ミネルヴァ', 'finale', 'owlDawn'),
     ],
   },
+  {
+    title: '余白の書斎 〜 The Margins', boss: 'mimiko-human', mid: 'mimiko-human',
+    bgm: 'stage-archive', bossBgm: 'boss-obsidia', colors: ['#18251e', '#48533a', '#ecd187'],
+    phases: [
+      phase(EXTRA_STAGE, '通常攻撃・ペン先', 'normal', 'mimikoNib'),
+      phase(EXTRA_STAGE, '罫線の迷路', 'spell', 'mimikoRules'),
+      phase(EXTRA_STAGE, '通常攻撃・二度書き', 'normal', 'mimikoDouble'),
+      phase(EXTRA_STAGE, '万年筆のインク溜まり', 'spell', 'mimikoBlot'),
+      phase(EXTRA_STAGE, '通常攻撃・ペン先', 'normal', 'mimikoNib'),
+      phase(EXTRA_STAGE, '差し込みのしおり', 'spell', 'mimikoBookmark'),
+      phase(EXTRA_STAGE, '書きかけの七頁', 'finale', 'mimikoSevenPages'),
+    ],
+  },
 ];
 export const MID_PHASE: Record<BossId, Phase> = {
   etokichi: phase(1, 'エトワールの輪', 'midboss', 'etoile'),
@@ -96,6 +111,7 @@ export const MID_PHASE: Record<BossId, Phase> = {
   chappy: { ...phase(3, 'スリーピー・ヨーヨー', 'midboss', 'chappyYoyo', 28), hp: 405 },
   claudine: phase(3, '整列', 'midboss', 'space'),
   minerva: phase(5, '予備の仮説', 'midboss', 'sevenRings'),
+  'mimiko-human': phase(EXTRA_STAGE, '試し書き', 'midboss', 'mimikoDraft'),
 };
 export const ETOKICHI_FLASH = phase(1, 'エトキチギャラクシーフラッシュ', 'midboss', 'galaxyFlash');
 export const ETOKICHI_DAWN_PHASES: Phase[] = [
@@ -114,4 +130,5 @@ export function midPhases(boss: BossId, stage = 1): Phase[] {
 }
 export const NAMES: Record<BossId, string> = {
   etokichi: 'エトキチ', neo: 'ネオ', obsidia: 'オブシディア', jinrai: '迅雷', claudine: 'クロディーヌ', chappy: 'チャッピー', minerva: 'ミネルヴァ',
+  'mimiko-human': 'みみこ',
 };

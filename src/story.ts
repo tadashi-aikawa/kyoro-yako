@@ -11,6 +11,11 @@ export const RECORDS = [
   { title: '招待状の差出人', lines: ['招待状を送ったのは、ミネルヴァだった。', 'みんなの本気を越えて、いちばん上まで来たの。', 'この一晩を、忘れないように書いておくの。'] },
 ] as const;
 
+export const EXTRA_RECORD = {
+  title: 'ふたりで書いた頁',
+  lines: ['ノートの向こうに、もうひとりのあたし。', 'ペンを借りて、今夜の最後の勝負を書いたの。', 'この頁だけ、筆跡がふたつあるのね。'],
+};
+
 export function readRecords(value: string): number[] {
   return [...new Set(value.split(',').filter((part) => /^[1-5]$/.test(part)).map(Number))].sort((a, b) => a - b);
 }

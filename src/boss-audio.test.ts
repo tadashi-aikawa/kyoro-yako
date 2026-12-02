@@ -197,7 +197,7 @@ it('一閃と夜桜の突風が発動に同期する', () => {
 });
 
 it('カットインは攻撃開始前に消え、入れ替えたボスに技が割り当たる', () => {
-  expect(STAGES.map((s) => s.boss)).toEqual(['neo', 'obsidia', 'claudine', 'jinrai', 'minerva']);
+  expect(STAGES.map((s) => s.boss)).toEqual(['neo', 'obsidia', 'claudine', 'jinrai', 'minerva', 'mimiko-human']);
   for (const stage of [3, 4, 5]) {
     const game = new Game(); game.audio.volume = 0; game.invincible = true;
     game.startStage(stage); game.startBoss(false, 1);

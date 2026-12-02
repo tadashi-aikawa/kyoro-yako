@@ -85,6 +85,14 @@ const MOVEMENTS: Record<string, Movement> = {
   owlEye: curve(64, 12, 720, 'eight'),
   recall: curve(100, 12, 510, 'ellipse'),
   starFlight: patrol([[112, -12], [192, 12], [272, -12]], 108, 120),
+  // 一行を書き終えるまで横に進み、次の行へ移るときにだけ深さを変える。
+  mimikoDraft: patrol([[135, -16], [248, 6]], 110, 44),
+  mimikoNib: patrol([[152, 12], [236, 18]], 80, 52),
+  mimikoDouble: curve(52, 14, 496, 'eight'),
+  mimikoRules: patrol([[116, -12], [268, -12], [192, 14]], 124, 70),
+  mimikoBlot: curve(75, 14, 626, 'ellipse'),
+  mimikoBookmark: patrol([[252, -16], [132, 17]], 100, 70),
+  mimikoSevenPages: curve(53, 13, 784, 'eight'),
 };
 
 export function enterBossX(time: number): number { return MOVEMENTS.enter(time)[0]; }

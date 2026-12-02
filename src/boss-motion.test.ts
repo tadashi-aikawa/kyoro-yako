@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { bossSpriteId, CAST_FRAMES, CAST_GAP, createBossMotion, IDLE_STEP, isCasting, MOTION_SPRITES, SPELL_CAST_FRAMES, updateBossMotion } from './boss-motion';
 import { Game } from './game';
 import { normalBeat } from './patterns/boss-normal';
-import { STAGES } from './stages';
+import { STAGES, STORY_STAGE_COUNT } from './stages';
 
 beforeEach(() => {
   vi.stubGlobal('location', { search: '' });
@@ -73,13 +73,19 @@ it('元絵を描き直したボスは待機の片方に描き直しを使う', (
   expect(bossSpriteId('etokichi', 'idle', 0)).toBe('etokichi');
 });
 
-it('中ボス・ボスの全員が待機・左右・構えの絵を持ち、配置済みの画像を指す', () => {
-  for (const stage of STAGES) for (const id of [stage.mid, stage.boss]) {
+it('本編の中ボス・ボスは待機・左右・構えの絵を持ち、配置済みの画像を指す', () => {
+  for (const stage of STAGES.slice(0, STORY_STAGE_COUNT)) for (const id of [stage.mid, stage.boss]) {
     for (const pose of ['idle', 'left', 'right', 'cast']) expect(MOTION_SPRITES).toContain(`${id}-${pose}`);
   }
   const placed = Object.keys(import.meta.glob('/public/assets/sprites/*.webp'));
   for (const id of MOTION_SPRITES) expect(placed, id).toContain(`/public/assets/sprites/${id}.webp`);
   expect(placed).toContain('/public/assets/sprites/claudine-bloom-closed.webp');
+});
+
+it('EXTRAのみみこは全ポーズで人型のスプライトを使う', () => {
+  for (const pose of ['idle', 'left', 'right', 'cast'] as const) {
+    expect(bossSpriteId('mimiko-human', pose, IDLE_STEP)).toBe('mimiko-human');
+  }
 });
 
 it('スペルは開始時に長く構え、途中の発射でも構える', () => {

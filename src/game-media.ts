@@ -3,12 +3,12 @@ import type { BgmCue, BgmPlayer } from './bgm';
 import { ENDING_IMAGES, GameImages, stageImages, TITLE_IMAGES } from './game-images';
 import { MediaAssets, type MediaKey } from './media-assets';
 import type { MovieName, MoviePlayer } from './movies';
-import { STAGES } from './stages';
+import { STAGES, STORY_STAGE_COUNT } from './stages';
 
 export function stageMedia(stage: number): MediaKey[] {
   const definition = STAGES[stage - 1];
   if (!definition) return [];
-  const keys: MediaKey[] = [`bgm:${definition.bgm}`, `bgm:boss-${definition.boss}` as MediaKey, ...stageImages(stage)];
+  const keys: MediaKey[] = [`bgm:${definition.bgm}`, `bgm:${definition.bossBgm}`, ...stageImages(stage)];
   if (stage === 4) keys.push('sound:jinrai-warp', 'movie:jinrai-gift');
   if (stage === 5) keys.push('movie:lastboss', 'movie:minerva-finale', 'movie:ending', 'bgm:ending');
   return keys;
@@ -77,7 +77,7 @@ export class GameMedia {
     this.stage = stage; this.job = undefined;
     this.needed = this.filter(stageMedia(stage));
     if (opening) this.needed.push('movie:opening');
-    this.next = this.filter(stageMedia(stage + 1));
+    this.next = stage < STORY_STAGE_COUNT ? this.filter(stageMedia(stage + 1)) : [];
     const allowed = [...this.needed, ...this.next];
     this.movies.retain(this.needed.filter(key => key.startsWith('movie:')).map(key => key.slice(6) as MovieName));
     this.bgm.retain(this.needed.filter(key => key.startsWith('bgm:')).map(key => key.slice(4) as BgmCue));
@@ -152,7 +152,9 @@ export class GameMedia {
   }
 
   private stageCues(): BgmCue[] {
-    return this.stage && this.bgm.enabled ? [STAGES[this.stage - 1].bgm, `boss-${STAGES[this.stage - 1].boss}` as BgmCue] : [];
+    if (this.stage === undefined || !this.bgm.enabled) return [];
+    const stage = STAGES[this.stage - 1];
+    return [stage.bgm, stage.bossBgm];
   }
 
   private start(job: Job): void { job.startedAt = performance.now(); job.downloading = true; this.job = job; this.menu = 0; void this.run(job); }

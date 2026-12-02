@@ -49,9 +49,10 @@ function passableLane(bullets: Bullet[]): number {
   return lane[1] - lane[0];
 }
 
-it('5体それぞれに専用の通常攻撃を2種類持つ', () => {
-  const patterns = STAGES.flatMap((stage) => [...new Set(stage.phases.filter((p) => p.kind === 'normal').map((p) => p.pattern))]);
-  expect(patterns).toHaveLength(10); expect(new Set(patterns).size).toBe(10);
+it('各ステージの本ボスはそれぞれ専用の通常攻撃を2種類持つ', () => {
+  const patterns = STAGES.map((stage) => [...new Set(stage.phases.filter((p) => p.kind === 'normal').map((p) => p.pattern))]);
+  for (const pair of patterns) expect(pair).toHaveLength(2);
+  expect(new Set(patterns.flat()).size).toBe(STAGES.length * 2);
 });
 
 it.each(cases)('$patternは全難易度で発射し、弾数・弾速が段階的に増える', ({ stage, index }) => {

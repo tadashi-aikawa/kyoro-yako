@@ -27,11 +27,11 @@ export const ENDING_IMAGES = [...CREDITS_IMAGES, ...keys(['mimiko-stand', ...LOA
 export function stageImages(stage: number): MediaKey[] {
   const definition = STAGES[stage - 1];
   if (!definition) return [];
-  const members = new Set(['mimiko', definition.boss, definition.mid]);
+  const members = new Set([definition.boss, definition.mid]);
   const ids = Object.keys(IMAGE_FILES).filter(id => [...members].some(member => id.startsWith(`${member}-`)));
   // 最終面では、再演元の顔と召喚するキャラの構えも描く。
   if (stage === 5) for (const { boss } of REPRISES) ids.push(`${boss}-face`, `${boss}-stand`, `${boss}-sprite`, `${boss}-cast-sprite`);
-  return keys([...ids, `enemy-${ENEMY_ROOMS[stage - 1]}`, ...LOADING_IMAGES]);
+  return keys(['mimiko-face', 'mimiko-stand', 'mimiko-sprite', ...ids, `enemy-${ENEMY_ROOMS[stage - 1]}`, ...LOADING_IMAGES]);
 }
 
 interface PreparedImage { image: HTMLImageElement; promise: Promise<void>; cancel: () => void; ready: boolean; }

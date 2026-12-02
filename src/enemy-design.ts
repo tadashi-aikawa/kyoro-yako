@@ -1,6 +1,6 @@
 import type { Enemy } from './game';
 
-export const ENEMY_ROOMS = ['gate', 'archive', 'gallery', 'sakura', 'dawn'] as const;
+export const ENEMY_ROOMS = ['gate', 'archive', 'gallery', 'sakura', 'dawn', 'archive'] as const;
 
 // 発射時刻と予告の姿を同じ予定表から決める。
 export function enemyFireFrames(enemy: Pick<Enemy, 'kind' | 'slot'>, stage: number): number[] {

@@ -3,7 +3,7 @@ import { createBossMotion, updateBossMotion } from './boss-motion';
 import { hasBossMovement, patternPosition } from './boss-movement';
 import { Game } from './game';
 import { BLOOM_ATTACK, bloomBossPosition, LAYOUT_MORPH, LAYOUT_PERIOD, LAYOUT_WARNING } from './patterns/claudine-finale';
-import { MID_PHASE, midPhases, STAGES } from './stages';
+import { MID_PHASE, midPhases, PHASE_SECONDS, STAGES } from './stages';
 
 const SPECIAL = new Set(['sweep', 'jinraiClone', 'jinraiDash', 'interview', 'owlDawn']);
 beforeEach(() => {
@@ -33,7 +33,8 @@ it('新しい全軌道は画面上部に収まり、周期をまたいでも位�
     if (!hasBossMovement(phase.pattern)) continue;
     let previous = patternPosition(phase, 0, [280, 150])!;
     const xs: number[] = [], ys: number[] = [], speeds: number[] = [];
-    for (let frame = 1; frame <= phase.duration * 60; frame++) {
+    const seconds = Number.isFinite(phase.duration) ? phase.duration : PHASE_SECONDS[phase.kind];
+    for (let frame = 1; frame <= seconds * 60; frame++) {
       const [x, y] = patternPosition(phase, frame, [280, 150])!;
       xs.push(x); ys.push(y); speeds.push(Math.hypot(x - previous[0], y - previous[1]));
       previous = [x, y];

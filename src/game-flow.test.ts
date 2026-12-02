@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { Game } from './game';
+import { Game, type Scene } from './game';
 import { STAGES } from './stages';
 
 const listeners: Record<string, (event: { code: string; repeat: boolean; preventDefault: () => void }) => void> = {};
@@ -85,6 +85,76 @@ it('5面までのデバッグ入口とBGM名を使い、旧自機を受け付け
   expect(invalid.player).toBe('mimiko');
   vi.stubGlobal('location', { search: '?ending=mimiko' });
   expect(new Game().scene).toBe('ending');
+});
+
+it('EXTRAは道中・中ボス・道中後半・本ボスを経てタイトルへ戻る', () => {
+  const stored = new Map([['owlery-unlocked', '3'], ['owlery-high-normal', '100'], ['owlery-records', '1,2']]);
+  vi.stubGlobal('localStorage', {
+    getItem: (key: string) => stored.get(key) ?? null,
+    setItem: (key: string, value: string) => { stored.set(key, value); },
+  });
+  vi.stubGlobal('location', { search: '?stage=6&invincible=1' });
+  const game = new Game(); game.audio.volume = 0;
+  const reach = (scene: Scene, limit: number) => {
+    for (let i = 0; i < limit && game.scene !== scene; i++) game.update();
+    expect(game.scene).toBe(scene);
+  };
+  const skipTalk = () => {
+    while (game.scene === 'dialogue') press(game, 'KeyZ');
+  };
+  expect(game.debugState).toMatchObject({ stage: 6, scene: 'stage', boss: null, power: 3, bgm: 'stage-archive' });
+  for (let i = 0; i < 110; i++) game.update();
+  expect(game.enemies.count).toBeGreaterThan(0);
+  game.stageFrame = 2449;
+  game.update();
+  expect(game.debugState).toMatchObject({ scene: 'arrival', bossRole: 'midboss', boss: 'みみこ' });
+  reach('dialogue', 120);
+  skipTalk();
+  expect(game.debugState).toMatchObject({ spell: '試し書き', bossRole: 'midboss', bgm: 'stage-archive' });
+  game.skipPhase();
+  for (let i = 0; i < 600 && (game.stageFrame < 2711 || game.enemies.count === 0); i++) game.update();
+  expect(game.boss).toBeUndefined();
+  expect(game.enemies.count).toBeGreaterThan(0);
+  game.stageFrame = 4899;
+  game.update();
+  expect(game.debugState).toMatchObject({ scene: 'arrival', bossRole: 'boss', bgm: 'boss-obsidia' });
+  reach('dialogue', 120);
+  skipTalk();
+  for (const phase of STAGES[5].phases) {
+    expect(game.phase).toBe(phase);
+    for (let i = 0; i < 660 && game.bullets.count === 0; i++) game.update();
+    expect(game.bullets.count, phase.name).toBeGreaterThan(0);
+    game.skipPhase();
+  }
+  reach('dialogue', 300);
+  expect(game.movieName).toBeUndefined();
+  skipTalk();
+  reach('clear', 270);
+  expect([...stored]).toEqual([['owlery-unlocked', '3'], ['owlery-high-normal', '100'], ['owlery-records', '1,2']]);
+  press(game, 'KeyZ');
+  expect(game.scene).toBe('title');
+});
+
+it('EXTRAのやり直しは最高形態や残機を引き継がず、道中から始まる', () => {
+  vi.stubGlobal('location', { search: '?stage=6&power=5&maxform=1&lives=0' });
+  const game = new Game(); game.audio.volume = 0;
+  game.score = 100;
+  game.bombFrames = 100;
+  expect(game.awakened).toBe(true);
+  press(game, 'Escape');
+  game.menu = 2;
+  press(game, 'KeyZ');
+  expect(game.debugState).toMatchObject({ stage: 6, scene: 'stage', stageFrame: 0, power: 3, maxform: 0, lives: 2, score: 0 });
+  expect(game.bombFrames).toBe(0);
+});
+
+it('本編5面のクリアはEXTRAを解放せずエンディングへ進む', () => {
+  const game = new Game(); game.audio.volume = 0;
+  game.startStage(5);
+  game.scene = 'clear';
+  press(game, 'KeyZ');
+  expect(game.stage).toBe(5);
+  expect(game.scene).toBe('ending');
 });
 
 it.each(['defeat', 'timeout'] as const)('5面エトキチは%sで3技を順に終え、会話後にミネルヴァへ進む', (ending) => {
