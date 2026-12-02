@@ -18,6 +18,7 @@ import { HOP_SHOWN, jinraiCloneScene } from './patterns/jinrai-clone';
 import { DASH_CHARGE, DASH_CUTIN, DASH_TRAIL_LIFE, issenScene } from './patterns/jinrai-issen';
 import { KISS_CHARGE, KISS_FADE, KISS_ORIGIN, KISS_POSE_END, kissEdgeWarning, kissStep } from './patterns/jinrai-kiss';
 import { THUNDER_FADE, THUNDER_HOLD, thunderGround, thunderPath, thunderScene } from './patterns/jinrai-thunder';
+import { drawMimikoAttack } from './patterns/mimiko';
 import { dawnPrayerStep, eyeX, PRAYER_CHARGE, PRAYER_FIRE, recallReturnWarning } from './patterns/minerva';
 import { STAR_FLIGHT_TIME, STAR_TRAIL_WARNING } from './patterns/minerva-flight';
 import { gravityScene } from './patterns/minerva-inquiry';
@@ -52,7 +53,7 @@ export class Renderer {
     this.titleLayer = undefined;
     this.sceneryLayer = undefined;
     this.sprites.clear();
-    for (const kind of ['orb', 'needle', 'petal', 'star', 'heart', 'glyph', 'keycap']) for (let color = 0; color < (kind === 'petal' ? 6 : 4); color++) for (let variant = 0; variant < (kind === 'star' ? 16 : kind === 'glyph' ? 1 + RAIN_GLYPHS.length * RAIN_FONTS.length : 1); variant++) {
+    for (const kind of ['orb', 'polka', 'needle', 'petal', 'star', 'heart', 'glyph', 'keycap']) for (let color = 0; color < (kind === 'petal' ? 6 : 4); color++) for (let variant = 0; variant < (kind === 'star' ? 16 : kind === 'glyph' ? 1 + RAIN_GLYPHS.length * RAIN_FONTS.length : 1); variant++) {
       const canvas = document.createElement('canvas'); canvas.width = Math.ceil(28 * pixelRatio); canvas.height = Math.ceil(28 * pixelRatio);
       const c = canvas.getContext('2d')!;
       c.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
@@ -63,6 +64,14 @@ export class Renderer {
       c.shadowColor = tint; c.shadowBlur = 7;
       c.fillStyle = tint; c.strokeStyle = '#fff'; c.lineWidth = 1;
       if (kind === 'orb') { c.beginPath(); c.arc(0, 0, 4, 0, Math.PI * 2); c.fill(); c.stroke(); }
+      if (kind === 'polka') {
+        c.fillStyle = '#fff1cc'; c.strokeStyle = tint; c.lineWidth = 1.4;
+        c.beginPath(); c.arc(0, 0, 5.5, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.shadowBlur = 0; c.fillStyle = '#242427';
+        for (const [x, y, r] of [[-1.6, -1.6, 1.5], [2, 0.2, 1.25], [-0.8, 2.35, 1.1]]) {
+          c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+        }
+      }
       if (kind === 'needle') { c.beginPath(); c.ellipse(0, 0, 2.5, 7, 0, 0, Math.PI * 2); c.fill(); c.stroke(); }
       if (kind === 'petal') { c.rotate(Math.PI / 4); c.beginPath(); c.ellipse(0, 0, 4, 7, 0, 0, Math.PI * 2); c.fill(); }
       if (kind === 'star') { c.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; const r = i % 2 ? 3 : 8; if (i === 0) c.moveTo(Math.cos(a) * r, Math.sin(a) * r); else c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); c.fill(); c.stroke(); }
@@ -510,9 +519,15 @@ export class Renderer {
       this.minervaTelegraphs(game);
       this.minervaSummon(game);
       this.obsidiaGraph(game);
+      drawMimikoAttack(c, game);
     }
     drawRainbowBullets(c, game);
-    game.bullets.forEach((b) => { if (b.motion !== 'rainbowVeil' && !drawBloomBullet(c, game, b)) this.bullet(b); });
+    const wetInk = game.phase?.pattern === 'mimikoWetInk';
+    game.bullets.forEach((b) => {
+      // 予告は魔法陣だけ描き、同じ座標で待機する水玉を重ねない。
+      if (wetInk && b.kind === 'polka' && b.delay > 0) return;
+      if (b.motion !== 'rainbowVeil' && !drawBloomBullet(c, game, b)) this.bullet(b);
+    });
     for (const ring of game.interviewRings) this.interviewRing(ring);
     game.shots.forEach((shot) => {
       c.save(); c.translate(shot.x, shot.y); c.rotate(Math.atan2(shot.vx, -shot.vy));

@@ -1,4 +1,4 @@
-import type { BgmCue } from './bgm';
+import { type BgmCue, fetchBgmTrack } from './bgm';
 import { IMAGE_FILES } from './game-images';
 import type { MovieName } from './movies';
 
@@ -76,14 +76,15 @@ export class MediaAssets {
   private async download(key: MediaKey, entry: Entry): Promise<Blob> {
     const [kind, name] = key.split(':');
     if (kind === 'image' && !IMAGE_FILES[name]) throw new Error('Unknown image');
-    const folder = kind === 'bgm' ? 'bgm' : kind === 'movie' ? 'movies' : 'audio';
+    const folder = kind === 'movie' ? 'movies' : 'audio';
     const extension = kind === 'movie' ? 'mp4' : 'mp3';
     let timer: ReturnType<typeof setTimeout>;
     const reset = () => { clearTimeout(timer); timer = setTimeout(() => entry.controller.abort(), this.idleMs); };
     try {
       reset();
       const path = kind === 'image' ? IMAGE_FILES[name] : `${folder}/${name}.${extension}`;
-      const response = await this.fetcher(`${import.meta.env.BASE_URL}assets/${path}`, { signal: entry.controller.signal });
+      const response = kind === 'bgm' ? await fetchBgmTrack(name as BgmCue, this.fetcher, entry.controller.signal)
+        : await this.fetcher(`${import.meta.env.BASE_URL}assets/${path}`, { signal: entry.controller.signal });
       if (!response.ok) throw new Error(`Media HTTP ${response.status}`);
       const type = kind === 'image' ? 'image/webp' : kind === 'movie' ? 'video/mp4' : 'audio/mpeg';
       if (!response.body) {

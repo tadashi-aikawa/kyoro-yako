@@ -1,6 +1,6 @@
 # BGMの生成手順(Lyria 3.5)
 
-GeminiアプリのLyria 3.5で12曲を生成し、MP3で保存する。
+GeminiアプリのLyria 3.5で曲を生成し、MP3で保存する。
 
 ## 生成の設定
 
@@ -40,6 +40,10 @@ GeminiアプリのLyria 3.5で12曲を生成し、MP3で保存する。
 | 10 | `stage-dawn.mp3` | 5面道中「暁の天文台」 | 朝焼けの空。最終面の緊張と荘厳さ |
 | 11 | `boss-minerva.mp3` | ミネルヴァ戦(ラスボス) | 知性と神秘。最後の検証 |
 | 12 | `ending.mp3` | エンディング・スタッフロール | 朝の光。穏やかな余韻 |
+| 13 | `stage-extra.mp3` | EXTRA道中「余白の書斎」 | Glass Wing Velocity |
+| 14 | `boss-mimiko.mp3` | EXTRA本ボス・みみこ戦 | 道中のモチーフを速く、不気味に展開する |
+
+EXTRAは専用曲が未配置のとき、道中に `stage-top.mp3`、本ボス戦に `boss-claudine.mp3` を使う。音源を置いたらページを再読み込みする。
 
 ## プロンプト
 

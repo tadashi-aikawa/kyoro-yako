@@ -19,7 +19,8 @@ const musicLabels: Record<BgmCue, string> = {
   title: 'タイトルの音楽', 'stage-gate': '梟楼の門の音楽', 'boss-neo': 'ネオの音楽',
   'stage-archive': '書庫の音楽', 'boss-obsidia': 'オブシディアの音楽', 'stage-top': '回廊の音楽',
   'boss-claudine': 'クロディーヌの音楽', 'stage-sakura': '夜桜の音楽', 'boss-jinrai': '迅雷の音楽',
-  'stage-dawn': '天文台の音楽', 'boss-minerva': 'ミネルヴァの音楽', ending: 'エンディングの音楽',
+  'stage-dawn': '天文台の音楽', 'boss-minerva': 'ミネルヴァの音楽', 'stage-extra': '余白の書斎の音楽',
+  'boss-mimiko': 'みみこの音楽', ending: 'エンディングの音楽',
 };
 const movieLabels: Record<MovieName, string> = { opening: '旅立ちの映像', lastboss: 'ミネルヴァ登場の映像', 'jinrai-gift': '迅雷の贈り物の映像', 'minerva-finale': 'ミネルヴァの最後の映像', ending: 'エンディングの映像' };
 export function mediaLabel(key: MediaKey): string {

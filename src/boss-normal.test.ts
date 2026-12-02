@@ -3,7 +3,7 @@ import { safeLanesAtY } from './bullet-lanes.test-support';
 import { type Bullet, Game } from './game';
 import { emitBossNormal, normalPeriod } from './patterns/boss-normal';
 import { bulletContact, bulletSpeed, type Difficulty } from './rules';
-import { STAGES } from './stages';
+import { STAGES, STORY_STAGE_COUNT } from './stages';
 
 beforeEach(() => {
   vi.stubGlobal('location', { search: '' });
@@ -49,10 +49,10 @@ function passableLane(bullets: Bullet[]): number {
   return lane[1] - lane[0];
 }
 
-it('各ステージの本ボスはそれぞれ専用の通常攻撃を2種類持つ', () => {
-  const patterns = STAGES.map((stage) => [...new Set(stage.phases.filter((p) => p.kind === 'normal').map((p) => p.pattern))]);
+it('本編の各ステージの本ボスはそれぞれ専用の通常攻撃を2種類持つ', () => {
+  const patterns = STAGES.slice(0, STORY_STAGE_COUNT).map((stage) => [...new Set(stage.phases.filter((p) => p.kind === 'normal').map((p) => p.pattern))]);
   for (const pair of patterns) expect(pair).toHaveLength(2);
-  expect(new Set(patterns.flat()).size).toBe(STAGES.length * 2);
+  expect(new Set(patterns.flat()).size).toBe(STORY_STAGE_COUNT * 2);
 });
 
 it.each(cases)('$patternは全難易度で発射し、弾数・弾速が段階的に増える', ({ stage, index }) => {

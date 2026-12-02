@@ -102,7 +102,7 @@ it('EXTRAは道中・中ボス・道中後半・本ボスを経てタイトル�
   const skipTalk = () => {
     while (game.scene === 'dialogue') press(game, 'KeyZ');
   };
-  expect(game.debugState).toMatchObject({ stage: 6, scene: 'stage', boss: null, power: 3, bgm: 'stage-archive' });
+  expect(game.debugState).toMatchObject({ stage: 6, scene: 'stage', boss: null, power: 4, bgm: 'stage-extra' });
   for (let i = 0; i < 110; i++) game.update();
   expect(game.enemies.count).toBeGreaterThan(0);
   game.stageFrame = 2449;
@@ -110,19 +110,20 @@ it('EXTRAは道中・中ボス・道中後半・本ボスを経てタイトル�
   expect(game.debugState).toMatchObject({ scene: 'arrival', bossRole: 'midboss', boss: 'みみこ' });
   reach('dialogue', 120);
   skipTalk();
-  expect(game.debugState).toMatchObject({ spell: '試し書き', bossRole: 'midboss', bgm: 'stage-archive' });
+  expect(game.debugState).toMatchObject({ spell: '試し書き', bossRole: 'midboss', bgm: 'stage-extra' });
   game.skipPhase();
   for (let i = 0; i < 600 && (game.stageFrame < 2711 || game.enemies.count === 0); i++) game.update();
   expect(game.boss).toBeUndefined();
   expect(game.enemies.count).toBeGreaterThan(0);
   game.stageFrame = 4899;
   game.update();
-  expect(game.debugState).toMatchObject({ scene: 'arrival', bossRole: 'boss', bgm: 'boss-obsidia' });
+  expect(game.debugState).toMatchObject({ scene: 'arrival', bossRole: 'boss', bgm: 'boss-mimiko' });
   reach('dialogue', 120);
   skipTalk();
-  for (const phase of STAGES[5].phases) {
+  for (const [index, phase] of STAGES[5].phases.entries()) {
     expect(game.phase).toBe(phase);
-    for (let i = 0; i < 660 && game.bullets.count === 0; i++) game.update();
+    expect(game.remainingSpells).toBe(9 - index);
+    for (let i = 0; i < 800 && game.bullets.count === 0; i++) game.update();
     expect(game.bullets.count, phase.name).toBeGreaterThan(0);
     game.skipPhase();
   }
@@ -144,7 +145,7 @@ it('EXTRAのやり直しは最高形態や残機を引き継がず、道中か�
   press(game, 'Escape');
   game.menu = 2;
   press(game, 'KeyZ');
-  expect(game.debugState).toMatchObject({ stage: 6, scene: 'stage', stageFrame: 0, power: 3, maxform: 0, lives: 2, score: 0 });
+  expect(game.debugState).toMatchObject({ stage: 6, scene: 'stage', stageFrame: 0, power: 4, maxform: 0, lives: 2, score: 0 });
   expect(game.bombFrames).toBe(0);
 });
 

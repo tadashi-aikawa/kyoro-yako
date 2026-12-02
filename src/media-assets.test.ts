@@ -42,6 +42,15 @@ it('一時的な失敗をキャッシュせず再取得できる', async () => {
   await expect(assets.load('bgm:title')).resolves.toMatchObject({ size: 1 }); expect(fetcher).toHaveBeenCalledTimes(2);
 });
 
+it.each([[404, 'text/plain'], [200, 'text/html']] as const)('EXTRA専用BGMが未配置ならHTTP %dの後で仮の曲を取得する', async (status, contentType) => {
+  const fetcher = vi.fn()
+    .mockResolvedValueOnce(new Response('missing', { status, headers: { 'Content-Type': contentType } }))
+    .mockResolvedValueOnce(new Response(new Uint8Array([1, 2]), { headers: { 'Content-Type': 'audio/mpeg' } }));
+  const assets = new MediaAssets(fetcher); assets.retain(['bgm:boss-mimiko']);
+  await expect(assets.load('bgm:boss-mimiko')).resolves.toMatchObject({ size: 2, type: 'audio/mpeg' });
+  expect(fetcher.mock.calls.map(([url]) => url)).toEqual(['/assets/bgm/boss-mimiko.mp3', '/assets/bgm/boss-claudine.mp3']);
+});
+
 it('通信が進まないと中止し、待ち続けない', async () => {
   vi.useFakeTimers();
   const fetcher = vi.fn((_input: RequestInfo | URL, init?: RequestInit) => new Promise<Response>((_resolve, reject) => {

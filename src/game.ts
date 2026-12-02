@@ -22,7 +22,7 @@ import { jinraiCloneScene } from './patterns/jinrai-clone';
 import { createIssen, type Issen, issenScene } from './patterns/jinrai-issen';
 import { KISS_FADE, updateJinraiHeart } from './patterns/jinrai-kiss';
 import { type Thunderbolt, type Thunderstorm, thunderPosition } from './patterns/jinrai-thunder';
-import { emitMimiko } from './patterns/mimiko';
+import { emitMimiko, updateMimikoBullet } from './patterns/mimiko';
 import { dawnPosition, emitMinerva, eyeX, interviewPosition } from './patterns/minerva';
 import { updateStarFlightSource } from './patterns/minerva-flight';
 import { gravityScene } from './patterns/minerva-inquiry';
@@ -40,7 +40,7 @@ import { ULTIMATE_CUTINS, ULTIMATE_SECOND_STAMP, ULTIMATE_TITLE, ultimateCueFram
 
 export type Scene = 'title' | 'difficulty' | 'player' | 'practice' | 'option' | 'help' | 'notebook' | 'letter' | 'stage' | 'arrival' | 'transition' | 'dialogue' | 'gift' | 'departure' | 'clear' | 'pause' | 'gameover' | 'movie' | 'ending' | 'credits';
 type AfterBossMovie = 'jinrai-gift' | 'minerva-finale';
-export interface Bullet { active: boolean; x: number; y: number; vx: number; vy: number; radius: number; kind: 'orb' | 'kunai' | 'needle' | 'petal' | 'star' | 'heart' | 'glyph' | 'keycap'; keyLabel?: string; color: number; grazed: boolean; age: number; split: boolean; delay: number; fadeAt: number; motion: 'normal' | 'recall' | 'wing' | 'minervaRing' | 'eyeFreeze' | 'starOwl' | 'starTrail' | 'jinraiHeart' | 'jinraiSpark' | 'jinraiSakura' | 'etoileOrbit' | 'etoileFall' | 'etokichiRing' | 'keyDrop' | 'enterLine' | 'bookshelf' | 'vanish' | 'tagPull' | 'sweepRadial' | 'chappyYoyo' | 'chappyStitch' | 'chappySugar' | 'gridSnap' | 'layoutGrid' | 'typographyRain' | 'complement' | 'rainbowVeil' | 'bloomRocket' | 'bloomSpark'; targetX: number; targetY: number; gridColumn: number; gridRow: number; dashWave: number; dashOrder: number; releaseAt: number; sway: number; swayRate: number; swayPhase: number; rotation: number; spin: number; launchSoundPending: boolean; }
+export interface Bullet { active: boolean; x: number; y: number; vx: number; vy: number; radius: number; kind: 'orb' | 'polka' | 'kunai' | 'needle' | 'petal' | 'star' | 'heart' | 'glyph' | 'keycap'; keyLabel?: string; color: number; grazed: boolean; age: number; split: boolean; delay: number; fadeAt: number; motion: 'normal' | 'recall' | 'wing' | 'minervaRing' | 'eyeFreeze' | 'starOwl' | 'starTrail' | 'jinraiHeart' | 'jinraiSpark' | 'jinraiSakura' | 'etoileOrbit' | 'etoileFall' | 'etokichiRing' | 'keyDrop' | 'enterLine' | 'bookshelf' | 'vanish' | 'tagPull' | 'sweepRadial' | 'chappyYoyo' | 'chappyStitch' | 'chappySugar' | 'gridSnap' | 'layoutGrid' | 'typographyRain' | 'complement' | 'rainbowVeil' | 'bloomRocket' | 'bloomSpark' | 'mimikoHoming' | 'mimikoCurve' | 'mimikoRedirect'; targetX: number; targetY: number; gridColumn: number; gridRow: number; dashWave: number; dashOrder: number; releaseAt: number; sway: number; swayRate: number; swayPhase: number; rotation: number; spin: number; launchSoundPending: boolean; }
 export interface JinraiLaser { x: number; y: number; angle: number; age: number; warning: number; life: number; speed: number; }
 export interface Shot { active: boolean; x: number; y: number; vx: number; vy: number; damage: number; radius: number; homing: boolean; }
 export type WaveKind = 'arc' | 'ring' | 'cross' | 'threeWay' | 'return' | 'sweep' | 'pincer' | 'serpent' | 'orbit' | 'chevron';
@@ -617,7 +617,7 @@ export class Game {
     this.invulnFrames = 120;
     this.clearBullets(); this.shots.clear(); this.enemies.clear(); this.items.clear(); this.particles.clear(); this.clones.clear();
     if (stage === EXTRA_STAGE) {
-      this.power = 3;
+      this.power = 4;
       this.bombFrames = 0;
     }
     this.highScore = stage === EXTRA_STAGE ? 0 : safeLoad(`owlery-high-${this.difficulty}`, 0, (s) => Number(s) || 0);
@@ -1001,6 +1001,9 @@ export class Game {
     this.bombUsed = false;
     this.hitDuringSpell = false;
     this.clearBullets(); this.shots.clear(); this.clones.clear();
+    if (phase.spell) {
+      this.spellBonus = this.stage === EXTRA_STAGE && phase.kind !== 'finale' ? 2_000_000 : 1_000_000 + this.stage * 500_000;
+    }
     const final = !this.midboss && this.phaseIndex === STAGES[this.stage - 1].phases.length - 1;
     const comment = this.boss && (final ? FINAL_COMMENTS[this.boss] : this.phaseIndex === 1 && (!this.midboss || this.boss === 'chappy' || (this.boss === 'etokichi' && this.stage === 5)) ? BATTLE_COMMENTS[this.boss] : undefined);
     if (introduce && comment) {
@@ -1008,7 +1011,6 @@ export class Game {
       this.bossEntry = [192, phase.spell ? 132 : 77];
       this.phaseIntro = { frame: 0, commentAt: this.items.count === 0 ? BATTLE_COMMENT_DELAY_FRAMES : undefined, from, target: this.bossPosition(), text: comment };
       this.cutin = 0; this.ultimateFrame = -1; this.flash = 0;
-      if (phase.spell) this.spellBonus = 1_000_000 + this.stage * 500_000;
       return;
     }
     this.startPhasePresentation();
@@ -1023,7 +1025,6 @@ export class Game {
   private startPhasePresentation(): void {
     const phase = this.phase!;
     if (phase.spell) {
-      this.spellBonus = 1_000_000 + this.stage * 500_000;
       const delayed = phase.pattern === 'jinraiDash' || phase.pattern === 'final';
       if (!delayed) this.startCutin();
       else { this.cutin = 0; this.ultimateFrame = -1; this.flash = 0; }
@@ -1111,7 +1112,7 @@ export class Game {
   }
 
   private supplyPhaseItems(): void {
-    const multiplier = this.stage >= 4 && !this.midboss ? 2 : 1;
+    const multiplier = (this.stage === 4 || this.stage === STORY_STAGE_COUNT) && !this.midboss ? 2 : 1;
     const kinds: ItemKind[] = Array<ItemKind>(10 * multiplier).fill('small');
     // 後半の本ボスはP量と追加品の確率を倍増する。ライフとボムは同時には出さない。
     const roll = Math.random();
@@ -1273,7 +1274,7 @@ export class Game {
 
   spawnBullet(x: number, y: number, vx: number, vy: number, color: number, kind: Bullet['kind'] = 'orb'): Bullet | undefined {
     const b = this.bullets.acquire(); if (!b) return undefined;
-    Object.assign(b, { x, y, vx, vy, color, kind, radius: kind === 'star' ? 5 : kind === 'needle' ? 3 : 4, grazed: false, age: 0, split: false, delay: 0, fadeAt: 0, motion: 'normal', targetX: 0, targetY: 0, gridColumn: -1, gridRow: -1, dashWave: -1, dashOrder: -1, releaseAt: 0, sway: 0, swayRate: 0, swayPhase: 0, rotation: 0, spin: 0, launchSoundPending: !!(this.phase && this.boss) });
+    Object.assign(b, { x, y, vx, vy, color, kind, radius: kind === 'polka' ? 5.5 : kind === 'star' ? 5 : kind === 'needle' ? 3 : 4, grazed: false, age: 0, split: false, delay: 0, fadeAt: 0, motion: 'normal', targetX: 0, targetY: 0, gridColumn: -1, gridRow: -1, dashWave: -1, dashOrder: -1, releaseAt: 0, sway: 0, swayRate: 0, swayPhase: 0, rotation: 0, spin: 0, launchSoundPending: !!(this.phase && this.boss) });
     b.keyLabel = undefined;
     return b;
   }
@@ -1311,6 +1312,7 @@ export class Game {
     const windFrame = sakuraTime >= SAKURA_PERIOD ? (sakuraTime - SAKURA_PERIOD) % SAKURA_PERIOD : -1;
     this.bullets.forEach((b) => {
       b.age++;
+      if (this.boss === 'mimiko-human') updateMimikoBullet(this, b);
       const bloomMotion = updateBloomBullet(this, b);
       const rainbowMotion = updateRainbowBullet(this, b);
       if (bloomMotion === 'harmless') {

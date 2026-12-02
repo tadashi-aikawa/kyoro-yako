@@ -1,6 +1,6 @@
 export type BossPose = 'idle' | 'left' | 'right' | 'cast';
 
-export const MOTION_BOSSES = ['etokichi', 'neo', 'obsidia', 'jinrai', 'chappy', 'claudine', 'minerva'] as const;
+export const MOTION_BOSSES = ['etokichi', 'neo', 'obsidia', 'jinrai', 'chappy', 'claudine', 'minerva', 'mimiko-human'] as const;
 const MOTION_POSES = ['idle', 'left', 'right', 'cast'] as const;
 export const CAST_FRAMES = 24;
 // スペルの構えはカットインの消え際と重なるので、通常攻撃より長く見せる

@@ -87,12 +87,16 @@ const MOVEMENTS: Record<string, Movement> = {
   starFlight: patrol([[112, -12], [192, 12], [272, -12]], 108, 120),
   // 一行を書き終えるまで横に進み、次の行へ移るときにだけ深さを変える。
   mimikoDraft: patrol([[135, -16], [248, 6]], 110, 44),
-  mimikoNib: patrol([[152, 12], [236, 18]], 80, 52),
-  mimikoDouble: curve(52, 14, 496, 'eight'),
-  mimikoRules: patrol([[116, -12], [268, -12], [192, 14]], 124, 70),
+  mimikoMirror: patrol([[124, -12], [264, 15]], 92, 36),
+  mimikoDots: curve(68, 15, 550, 'eight'),
   mimikoBlot: curve(75, 14, 626, 'ellipse'),
   mimikoBookmark: patrol([[252, -16], [132, 17]], 100, 70),
-  mimikoSevenPages: curve(53, 13, 784, 'eight'),
+  mimikoWetInk: patrol([[124, -18], [258, 17]], 110, 80),
+  mimikoOrbit: curve(60, 16, 600, 'arc'),
+  mimikoCrossout: patrol([[106, -23], [278, -13]], 86, 52),
+  mimikoPageTurn: curve(74, 15, 515, 'ellipse'),
+  mimikoPostscript: patrol([[257, -22], [137, 18]], 100, 52),
+  mimikoColophon: curve(81, 23, 590, 'eight'),
 };
 
 export function enterBossX(time: number): number { return MOVEMENTS.enter(time)[0]; }

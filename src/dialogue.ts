@@ -150,7 +150,7 @@ export const FINAL_COMMENTS: Partial<Record<BossId, string>> = {
   claudine: '素敵なひとときでしたね。\n最後は、想い出に残る一幕を。',
   jinrai: '……見せたるわ。ウチの本気を。',
   minerva: 'ここまで追い詰められるなんて……\n次が本当に最後の技よ。',
-  'mimiko-human': '書きかけの七頁。\n最後まで読んでほしいの。',
+  'mimiko-human': 'これで最後の一行。\nあたしの夜を、全部書くの。',
 };
 export const ENDINGS: Record<PlayerId, string[]> = { mimiko: [
   '朝の光が、天文台の窓を照らした。',

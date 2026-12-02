@@ -8,7 +8,6 @@ export function normalPeriod(game: Game, frames: number): number {
 const NORMAL_BEATS: Record<string, number> = {
   neoTripleTap: 144, neoSyncopation: 152, obsidiaShelves: 30, obsidiaIndex: 60, claudinePetalArc: 52, claudineQuietRings: 64,
   jinraiRapidFan: 84, jinraiRapidRings: 96,
-  mimikoNib: 86, mimikoDouble: 86,
 };
 
 // 通常攻撃の一斉射の周期。周期の頭(t % beat === 0)で必ず撃つ
@@ -96,23 +95,5 @@ export function emitBossNormal(game: Game, pattern: string, t: number, origin = 
     const wave = Math.floor(t / beat);
     if (step === 0) fan(count(25, 25), Math.PI * 2 / 3, speed(1.65), wave % 2 ? 1 : 2, 'star');
     if (step === Math.round(beat / 2)) ring(layered ? 60 : 56, 70, speed(1.65), wave % 2 ? 2 : 1, 'star', layered ? wave * 0.04 : 0);
-    return;
-  }
-
-  if (pattern === 'mimikoNib' || pattern === 'mimikoDouble') {
-    const step = t % beat;
-    const side = Math.floor(t / beat) % 2 ? 1 : -1;
-    if (step === 0) {
-      const n = count(7, 11);
-      const aim = Math.atan2(game.py - y, game.px - x) + side * 0.12;
-      fan(n, (n - 1) * 0.16, speed(1.65), 2, 'needle', aim);
-    }
-    if (step === Math.round(beat * 0.48)) {
-      const n = count(15, 23);
-      fan(n, (n - 1) * 0.1, speed(1.65), 1, 'orb', Math.PI / 2 + side * 0.15);
-    }
-    if (pattern === 'mimikoDouble' && step === Math.round(beat * 0.74)) {
-      fan(5, 0.9, speed(1.7), 2, 'needle', Math.PI / 2 - side * 0.31);
-    }
   }
 }

@@ -1,7 +1,19 @@
 import { ENDING_MUSIC_PLAYS } from './ending';
 import type { MediaAssets } from './media-assets';
 
-export type BgmCue = 'title' | 'stage-gate' | 'boss-neo' | 'stage-archive' | 'boss-obsidia' | 'stage-sakura' | 'boss-jinrai' | 'stage-top' | 'boss-claudine' | 'stage-dawn' | 'boss-minerva' | 'ending';
+export type BgmCue = 'title' | 'stage-gate' | 'boss-neo' | 'stage-archive' | 'boss-obsidia' | 'stage-sakura' | 'boss-jinrai' | 'stage-top' | 'boss-claudine' | 'stage-dawn' | 'boss-minerva' | 'stage-extra' | 'boss-mimiko' | 'ending';
+
+const EXTRA_BGM_FALLBACK: Partial<Record<BgmCue, BgmCue>> = { 'stage-extra': 'stage-top', 'boss-mimiko': 'boss-claudine' };
+
+export async function fetchBgmTrack(cue: BgmCue, fetcher = fetch, signal?: AbortSignal): Promise<Response> {
+  const trackUrl = (name: BgmCue) => `${import.meta.env.BASE_URL}assets/bgm/${name}.mp3`;
+  const response = await fetcher(trackUrl(cue), { signal });
+  const fallback = EXTRA_BGM_FALLBACK[cue];
+  // 開発サーバーは素材が無いときにもindex.htmlを200で返す。
+  if (!fallback || response.status !== 404 && !response.headers.get('Content-Type')?.startsWith('text/html')) return response;
+  await response.body?.cancel();
+  return fetcher(trackUrl(fallback), { signal });
+}
 
 export interface LoopRange { start: number; end: number; }
 
@@ -239,7 +251,7 @@ export class BgmPlayer {
   }
 
   private async fetchTrack(cue: BgmCue): Promise<ArrayBuffer | undefined> {
-    const response = await fetch(`${import.meta.env.BASE_URL}assets/bgm/${cue}.mp3`);
+    const response = await fetchBgmTrack(cue);
     return response.ok ? response.arrayBuffer() : undefined;
   }
 
