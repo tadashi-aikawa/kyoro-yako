@@ -67,7 +67,7 @@ export function inWetInk(game: Game): boolean {
 function mirror(game: Game, t: number, origin: Point): void {
   const beat = period(game, 94);
   const step = t % beat;
-  if (step === 0 || step === 10 || step === 20) {
+  if (step === 0 || step === 14) {
     // 左右の壁の向こうに自機を映し、反射後の着弾点を決める。
     for (const wall of [6, WIDTH - 6]) {
       const aim = Math.atan2(Math.max(80, game.py - origin[1]), 2 * wall - game.px - origin[0]);
@@ -82,7 +82,7 @@ function mirror(game: Game, t: number, origin: Point): void {
 }
 
 function drops(game: Game, t: number, origin: Point): void {
-  const beat = period(game, 34);
+  const beat = period(game, 40);
   if (t % beat) return;
   const count = limitDensity(game, 10, 15);
   for (let i = 0; i < count; i++) {
@@ -239,8 +239,21 @@ function autograph(game: Game, t: number, origin: Point): void {
   if (step % period(game, 69) === 0) fan(game, origin, aimAt(game, origin), stroke === 0 ? 11 : 5, 0.19, 2.92, INK, 'needle');
 }
 
+// 上端を横移動するだけで本来の弾幕を避け続けられる技では、遠い側から上段だけをしおりで掃く。
+const UPPER_SWEEP = new Set(['mimikoMirror', 'mimikoDots', 'mimikoBlot', 'mimikoCrossout', 'mimikoPageTurn']);
+const UPPER_SWEEP_BOTTOM = 165;
+
+function sweepTop(game: Game): void {
+  const fromLeft = game.px >= CENTER;
+  for (let y = 5; y <= UPPER_SWEEP_BOTTOM; y += 10) {
+    shot(game, [fromLeft ? 6 : WIDTH - 6, y], fromLeft ? 0 : Math.PI, 3.6, ROSE, 'orb', 48);
+  }
+  game.audio.play('wind');
+}
+
 export function emitMimiko(game: Game, pattern: string, t: number): void {
   const origin = game.bossPosition();
+  if (t % 210 === 75 && game.py <= UPPER_SWEEP_BOTTOM && UPPER_SWEEP.has(pattern)) sweepTop(game);
   switch (pattern) {
     case 'mimikoDraft': {
       const beat = period(game, 9);

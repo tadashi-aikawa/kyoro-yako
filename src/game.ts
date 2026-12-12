@@ -1,7 +1,7 @@
 import { AudioBank } from './audio';
 import { type BgmCue, BgmPlayer } from './bgm';
 import { CAST_GAP } from './boss-motion';
-import { patternPosition } from './boss-movement';
+import { bossBaseY, patternPosition } from './boss-movement';
 import { BATTLE_COMMENTS, dialogue, ENDINGS, FINAL_COMMENTS, INTRO_LINES, type Line, midDialogue } from './dialogue';
 import { CREDITS_FADE_FRAMES, CREDITS_FIN_FRAME, CREDITS_ROLL_FRAMES, creditsFade, ENDING_EXIT_FRAMES, ENDING_LINE_FADE, ENDING_LINE_GAP, ENDING_READ_FRAMES } from './ending';
 import { enemyFireFrames } from './enemy-design';
@@ -977,7 +977,7 @@ export class Game {
 
   private beginPhase(phase: Phase, introduce = false): void {
     this.audio.stopEnergy();
-    this.bossEntry = this.phase ? this.bossPosition() : [192, phase.spell ? 132 : 77];
+    this.bossEntry = this.phase ? this.bossPosition() : [192, bossBaseY(phase)];
     this.phaseIntro = undefined; this.battleComment = undefined; this.battleCommentFrames = 0;
     this.phase = phase;
     this.keyboardWord = '';
@@ -1008,7 +1008,7 @@ export class Game {
     const comment = this.boss && (final ? FINAL_COMMENTS[this.boss] : this.phaseIndex === 1 && (!this.midboss || this.boss === 'chappy' || (this.boss === 'etokichi' && this.stage === 5)) ? BATTLE_COMMENTS[this.boss] : undefined);
     if (introduce && comment) {
       const from = this.bossEntry;
-      this.bossEntry = [192, phase.spell ? 132 : 77];
+      this.bossEntry = [192, bossBaseY(phase)];
       this.phaseIntro = { frame: 0, commentAt: this.items.count === 0 ? BATTLE_COMMENT_DELAY_FRAMES : undefined, from, target: this.bossPosition(), text: comment };
       this.cutin = 0; this.ultimateFrame = -1; this.flash = 0;
       return;
@@ -1484,6 +1484,7 @@ export class Game {
     if (this.phase?.pattern === 'jinraiDash' && this.phaseFrame < DASH_ATTACK) return;
     if (this.phase?.pattern === 'owlDawn' && this.minervaReprise && (this.minervaReprise.finale
       || !this.minervaReprise.prayer && repriseLocal(this.phaseFrame, this.minervaReprise) < reprisePrepare(this.minervaReprise))) return;
+    if (this.boss === 'mimiko-human' && !this.midboss) damage *= 3;
     this.phaseHp -= damage * (this.phase?.pattern === 'owlDawn' ? 2 / 3 : this.phase?.pattern === 'jinraiDash' ? 2 : 1);
   }
 

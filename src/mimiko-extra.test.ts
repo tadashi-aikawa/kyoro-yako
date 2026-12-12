@@ -29,6 +29,53 @@ it('EXTRA本ボスは10本の体力と固有のスペルを持つ', () => {
   expect(game.spellBonus).toBe(2_000_000);
 });
 
+it('同じショットとボムで中ボスは等倍、本ボスは全10技で3倍のダメージを受ける', () => {
+  for (let index = -1; index < 10; index++) {
+    const game = start(Math.max(0, index));
+    if (index < 0) game.startBoss(true, 0);
+    run(game, 180);
+    const multiplier = index < 0 ? 1 : 3;
+    const [x, y] = game.bossPosition();
+    Object.assign(game.shots.acquire()!, { x, y, vx: 0, vy: 0, damage: 10 });
+    game.update();
+    expect(game.phaseMaxHp - game.phaseHp, game.phase!.name).toBeCloseTo(10 * multiplier);
+    game.frame = 189;
+    game.bombFrames = 2;
+    game.update();
+    expect(game.phaseMaxHp - game.phaseHp, game.phase!.name).toBeCloseTo(12.5 * multiplier);
+  }
+});
+
+it('弾幕中は序盤2技を上端から112px以内に保ち、時計と署名だけが中央に降りる', () => {
+  for (const [index, phase] of STAGES[EXTRA_STAGE - 1].phases.entries()) {
+    const game = start(index);
+    let bottom = 0;
+    for (let frame = 105; frame <= 3600; frame++) {
+      game.phaseFrame = frame;
+      bottom = Math.max(bottom, game.bossPosition()[1]);
+    }
+    if (phase.pattern === 'mimikoOrbit' || phase.pattern === 'mimikoColophon') {
+      expect(bottom, phase.name).toBeGreaterThan(200);
+    } else {
+      expect(bottom, phase.name).toBeLessThanOrEqual(index < 2 ? 112 : 155);
+    }
+  }
+});
+
+it('ミラー・リコシェから2技目の掛け合いを経て攻撃を再開するまで上方を保つ', () => {
+  const game = start(0);
+  run(game, 225);
+  game.skipPhase();
+  expect(game.phaseIntro?.target).toEqual([192, 92]);
+  let bottom = 0;
+  for (let i = 0; i < 600 && game.phaseFrame < 106; i++) {
+    game.update();
+    bottom = Math.max(bottom, game.bossPosition()[1]);
+  }
+  expect(game.phaseFrame).toBe(106);
+  expect(bottom).toBeLessThanOrEqual(112);
+});
+
 it('ミラー・リコシェは壁を一度だけ使い、自機のいた位置へ跳ね返る', () => {
   const game = start(0);
   run(game, 105);
@@ -51,6 +98,53 @@ it('ドロップは床で一度弾み、色が変わってから落下する', (
   run(game, 215);
   expect(ball.vy).toBeGreaterThan(0);
   expect(ball.active).toBe(false);
+});
+
+it.each([0, 1])('序盤の技%dで上端の左右と中央に留まると被弾する', index => {
+  for (const x of [9, 96, 192, 288, 375]) {
+    const game = start(index);
+    game.invincible = false;
+    game.invulnFrames = 0;
+    game.px = x; game.py = 12;
+    for (let i = 0; i < 390 && game.pendingHit < 0; i++) game.update();
+    expect(game.pendingHit, `x=${x}`).toBeGreaterThanOrEqual(0);
+  }
+});
+
+it.each([0, 1, 2, 6, 7])('技%dでは上端を横移動しても予告後の弾列を下へ抜ける必要がある', index => {
+  const game = start(index);
+  game.py = 40;
+  game.px = 80;
+  run(game, 180);
+  const wall = game.bullets.objects.filter(b => b.active && b.x === 378 && b.delay === 47);
+  expect(wall).toHaveLength(17);
+  run(game, 47);
+  expect(wall.every(b => b.x === 378 && b.delay === 0)).toBe(true);
+  // 弾列単独での回避を調べる。予告中は動かず、発射後に上端を左右へ切り返す。
+  game.bullets.forEach(b => { if (!wall.includes(b)) b.active = false; });
+  game.invincible = false;
+  game.invulnFrames = 0;
+  for (let f = 0; f < 130 && game.pendingHit < 0; f++) {
+    game.keys.clear();
+    game.keys.add(f < 32 ? 'ArrowRight' : 'ArrowLeft');
+    game.update();
+  }
+  expect(game.pendingHit).toBeGreaterThanOrEqual(0);
+
+  const low = start(index);
+  run(low, 180);
+  expect(low.bullets.objects.some(b => b.active && b.x === 6 && b.delay === 47)).toBe(false);
+});
+
+it('EASYのドロップで上段の左右の壁際にも弾列が届く', () => {
+  for (const x of [9, 375]) {
+    const game = start(1, 'easy');
+    game.px = x; game.py = 140;
+    game.invincible = false;
+    game.invulnFrames = 0;
+    for (let i = 0; i < 390 && game.pendingHit < 0; i++) game.update();
+    expect(game.pendingHit).toBeGreaterThanOrEqual(0);
+  }
 });
 
 it('インクの種は時間差で三か所に花びらを広げる', () => {

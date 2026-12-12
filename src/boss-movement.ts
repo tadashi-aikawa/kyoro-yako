@@ -86,16 +86,16 @@ const MOVEMENTS: Record<string, Movement> = {
   recall: curve(100, 12, 510, 'ellipse'),
   starFlight: patrol([[112, -12], [192, 12], [272, -12]], 108, 120),
   mimikoDraft: curve(107, 28, 330, 'eight'),
-  mimikoMirror: patrol([[64, 38], [320, 38]], 104, 42),
-  mimikoDots: curve(106, 50, 390, 'ellipse'),
-  mimikoBlot: patrol([[78, 22], [192, 125], [306, 22]], 76, 46),
-  mimikoBookmark: patrol([[302, -15], [82, 36]], 96, 50),
+  mimikoMirror: patrol([[104, 16], [280, 16]], 104, 56),
+  mimikoDots: curve(84, 10, 440, 'ellipse'),
+  mimikoBlot: patrol([[96, -30], [192, 14], [288, -30]], 76, 46),
+  mimikoBookmark: patrol([[286, -22], [98, 8]], 96, 50),
   mimikoWetInk: curve(96, 22, 480, 'eight'),
   // 時計の中心へ降りてから、短針の内側を回る。
   mimikoOrbit: t => t < 60 ? moveBetween(CENTER, [192, 88], t / 60)
     : [192 + 38 * Math.sin((t - 60) * 0.013), 88 + 20 * Math.sin((t - 60) * 0.026)],
-  mimikoCrossout: patrol([[70, 115], [306, -18], [314, 115], [78, -18]], 106, 24),
-  mimikoPageTurn: curve(103, 63, 420, 'ellipse'),
+  mimikoCrossout: patrol([[86, 22], [286, -36], [298, 22], [98, -36]], 106, 24),
+  mimikoPageTurn: curve(96, 22, 420, 'arc'),
   mimikoPostscript: curve(89, 25, 510, 'arc'),
   // 1筆を5秒で書く。宣言位置から中央へ降りるのは最初だけ。
   mimikoColophon: t => {
@@ -108,9 +108,14 @@ export function enterBossX(time: number): number { return MOVEMENTS.enter(time)[
 
 export function hasBossMovement(pattern: string): boolean { return pattern === 'final' || pattern === 'trim' || pattern === 'rainbow' || Object.hasOwn(MOVEMENTS, pattern); }
 
+export function bossBaseY(phase: Phase): number {
+  if (phase.pattern === 'mimikoMirror' || phase.pattern === 'mimikoDots') return 92;
+  return phase.spell ? 132 : 77;
+}
+
 export function patternPosition(phase: Phase, frame: number, entry: Point, encoreCount = 0, level = 1): [number, number] | undefined {
   if (!hasBossMovement(phase.pattern)) return undefined;
-  const baseY = phase.spell ? 132 : 77;
+  const baseY = bossBaseY(phase);
   if (phase.pattern === 'final') return bloomBossPosition(frame);
   if (frame < 105 && encoreCount === 0) return moveBetween(entry, [192, baseY], frame / 90);
   // ネオの延長では射撃時計だけが巻き戻る。移動時計は通算し、延長のたびに本体が飛ぶのを防ぐ。
