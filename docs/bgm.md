@@ -41,7 +41,7 @@ GeminiアプリのLyria 3.5で曲を生成し、MP3で保存する。
 | 11 | `boss-minerva.mp3` | ミネルヴァ戦(ラスボス) | 知性と神秘。最後の検証 |
 | 12 | `ending.mp3` | エンディング・スタッフロール | 朝の光。穏やかな余韻 |
 | 13 | `stage-extra.mp3` | EXTRA道中「余白の書斎」 | Glass Wing Velocity |
-| 14 | `boss-mimiko.mp3` | EXTRA本ボス・みみこ戦 | 道中のモチーフを速く、不気味に展開する |
+| 14 | `boss-mimiko.mp3` | EXTRA本ボス・みみこ戦 | Zero Margin |
 
 EXTRAは専用曲が未配置のとき、道中に `stage-top.mp3`、本ボス戦に `boss-claudine.mp3` を使う。音源を置いたらページを再読み込みする。
 
