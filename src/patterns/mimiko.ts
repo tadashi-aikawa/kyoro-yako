@@ -10,7 +10,6 @@ const GOLD = 2;
 const ROSE = 3;
 const WIDTH = FIELD.w;
 const CENTER = WIDTH / 2;
-const WARNING = 32;
 
 function period(game: Game, frames: number): number {
   return Math.round(frames / Math.sqrt(DIFFICULTY[game.difficulty]));
@@ -33,15 +32,6 @@ function fan(game: Game, origin: Point, aim: number, count: number, gap: number,
   }
 }
 
-function ring(game: Game, origin: Point, count: number, offset: number, speed: number, color: number, kind: Bullet['kind'], gap?: { angle: number; halfWidth: number }, delay = 0, turn = 0): void {
-  for (let i = 0; i < count; i++) {
-    const angle = offset + i * TAU / count;
-    if (gap && Math.cos(angle - gap.angle) > Math.cos(gap.halfWidth)) continue;
-    const bullet = shot(game, origin, angle, speed, color, kind, delay);
-    if (bullet && turn !== 0) Object.assign(bullet, { motion: 'mimikoCurve', spin: turn, releaseAt: delay + 110 });
-  }
-}
-
 function aimAt(game: Game, [x, y]: Point): number {
   return Math.atan2(game.py - y, game.px - x);
 }
@@ -50,215 +40,327 @@ function limitDensity(game: Game, base: number, cap: number): number {
   return Math.min(cap, density(game.difficulty, base));
 }
 
-function orbitPens(t: number, [x, y]: Point): [Point, Point] {
-  const angle = t * 0.016;
-  const dx = Math.cos(angle) * 71, dy = Math.sin(angle) * 28;
-  return [[x + dx, y + dy], [x - dx, y - dy]];
-}
-
 function sideOf(wave: number): number { return wave % 2 ? 1 : -1; }
 
-function wetInkOrigins(wave: number): Point[] {
-  const shift = 24 * sideOf(wave);
-  return [[84 + shift, 92], [192 + shift, 147], [298 + shift, 101]];
+export type MimikoMotion = 'mimikoMirror' | 'mimikoDrop' | 'mimikoSeed' | 'mimikoHand' | 'mimikoSlash'
+  | 'mimikoPage' | 'mimikoEcho' | 'mimikoSign' | 'mimikoTide';
+
+const FLOOR = FIELD.h - 7;
+const CLOCK_Y = 220;
+const DRY_WIDTH = 64;
+const HAND_DELAY = 54;
+const HAND_PERIOD = HAND_DELAY + 360;
+const CUT_DELAY = 46;
+const ECHO_DELAY = 68;
+const PAGE_DELAY = 45;
+const SIGN_PERIOD = 300;
+
+function dryCenter(t: number, y: number): number {
+  return CENTER + 96 * Math.sin(TAU * t / 480 + (y - 132) * 0.006);
 }
 
-function crossout(game: Game, t: number, base: number): void {
-  const beat = period(game, base);
+export function inWetInk(game: Game): boolean {
+  if (game.phase?.pattern !== 'mimikoWetInk' || game.phaseFrame < 105) return false;
+  return Math.abs(game.px - dryCenter(game.phaseFrame - 105, game.py)) > DRY_WIDTH;
+}
+
+function mirror(game: Game, t: number, origin: Point): void {
+  const beat = period(game, 94);
   const step = t % beat;
-  const second = Math.round(beat / 2);
-  if (step !== 0 && step !== second) return;
-  const wave = Math.floor(t / beat);
-  const side = step === second ? -sideOf(wave) : sideOf(wave);
-  const center = CENTER + Math.sin((wave + step / beat) * 0.84) * 93 - side * 42;
-  for (let x = 8; x < WIDTH; x += 13) {
-    if (Math.abs(x - center) < 40) continue;
-    shot(game, [x, 39], DOWN + side * 0.26, step ? 2.9 : 2.25, step ? GOLD : BLUE, 'needle', WARNING);
+  if (step === 0 || step === 10 || step === 20) {
+    // 左右の壁の向こうに自機を映し、反射後の着弾点を決める。
+    for (const wall of [6, WIDTH - 6]) {
+      const aim = Math.atan2(Math.max(80, game.py - origin[1]), 2 * wall - game.px - origin[0]);
+      const half = game.difficulty === 'easy' ? 1 : 2;
+      for (let i = -half; i <= half; i++) {
+        const b = shot(game, origin, aim + i * 0.092, 5.2, BLUE, 'needle');
+        if (b) b.motion = 'mimikoMirror';
+      }
+    }
+  }
+  if (step === Math.floor(beat * 0.58)) fan(game, origin, aimAt(game, origin), limitDensity(game, 9, 15), 0.16, 2.4, ROSE, 'petal');
+}
+
+function drops(game: Game, t: number, origin: Point): void {
+  const beat = period(game, 34);
+  if (t % beat) return;
+  const count = limitDensity(game, 10, 15);
+  for (let i = 0; i < count; i++) {
+    const angle = DOWN + (i / (count - 1) - 0.5) * 2.9 + 0.23 * Math.sin(t * 0.04);
+    const b = shot(game, origin, angle, 2.25, BLUE, 'polka');
+    if (b) b.motion = 'mimikoDrop';
   }
 }
 
-function inkSpiral(game: Game, t: number, origin: Point, base: number, radiusGap: number): void {
-  const beat = period(game, base);
+function blossoms(game: Game, t: number, origin: Point): void {
+  const beat = period(game, 105);
   if (t % beat) return;
-  const wave = Math.floor(t / beat);
-  const side = sideOf(Math.floor(wave / 8));
-  const offset = wave * 0.18;
-  const gap = { angle: DOWN + Math.sin(wave * 0.15) * 0.51, halfWidth: radiusGap };
-  ring(game, origin, limitDensity(game, 22, 38), offset, wave % 4 === 0 ? 3.2 : 2.02, wave % 4 === 0 ? GOLD : INK, 'polka', gap, 0, side * 0.005);
+  for (let i = -1; i <= 1; i++) {
+    const b = shot(game, origin, DOWN, 0, GOLD, 'polka');
+    if (!b) continue;
+    const frames = 52 + i * 12;
+    b.motion = 'mimikoSeed';
+    b.releaseAt = frames;
+    b.vx = (CENTER + i * 128 + 27 * Math.sin(t + i) - origin[0]) / frames;
+    b.vy = (182 + 45 * Math.cos(t * 0.03 + i * 2) - origin[1]) / frames;
+  }
+}
+
+function bookmark(game: Game, t: number, origin: Point): void {
+  const beat = period(game, 136);
+  if (t % beat === Math.floor(beat / 2)) fan(game, origin, aimAt(game, origin), 5, 0.18, 2.15, ROSE, 'petal');
+  if (t % beat) return;
+  const wave = t / beat;
+  const gap = [365, 266, 338, 244, 320, 392][wave % 6];
+  const side = sideOf(wave);
+  // 同じ高さに左右両方の切れ目を残す。隣の壁と重なる前に縦へ動ける間隔にする。
+  for (let y = 5; y <= FIELD.h; y += 11) {
+    if (Math.abs(y - gap) < 53 - 9 * DIFFICULTY[game.difficulty]) continue;
+    shot(game, [side > 0 ? 6 : WIDTH - 6, y], side > 0 ? 0 : Math.PI, 3.85, side > 0 ? BLUE : GOLD, 'orb', 36);
+  }
+  game.audio.play('wind');
+}
+
+function wetInk(game: Game, t: number, origin: Point): void {
+  const beat = period(game, 24);
+  if (t % beat === 0) {
+    const wave = t / beat;
+    for (let x = 9 + wave * 23 % 46; x < WIDTH; x += 46) {
+      shot(game, [x, 2], DOWN + Math.sin(x + wave) * 0.12, 2.1 + 0.65 * Math.cos(x), INK, 'polka');
+    }
+  }
+  if (t % (beat * 3) === 0) fan(game, origin, aimAt(game, origin), 5, 0.16, 3.35, GOLD, 'needle');
+}
+
+function clockAngle(game: Game, t: number): number {
+  const elapsed = Math.max(0, t % HAND_PERIOD + 1 - HAND_DELAY);
+  const ticks = Math.floor(t / HAND_PERIOD) % 2 ? HAND_PERIOD - HAND_DELAY - elapsed : elapsed;
+  return -ticks * bulletSpeed(game.difficulty, 0.008);
+}
+
+function clock(game: Game, t: number, origin: Point): void {
+  const step = t % HAND_PERIOD;
+  if (step === 0) {
+    const cycle = t / HAND_PERIOD;
+    const direction = sideOf(cycle);
+    for (let hand = 0; hand < 3; hand++) {
+      // 反転ごとに金の針を1本先へ渡す。EASYでも1周期に120度以上回り、3周期で全方位を通る。
+      const angle = (hand + cycle) * TAU / 3 + clockAngle(game, t);
+      for (let r = 28; r < 306; r += 12) {
+        // 12px刻みの弾列で切れ目が重なると、半径を変えずに全ての針をすり抜けられる。
+        if (Math.abs(r - (hand === 1 ? 196 : 112)) < 30) continue;
+        const b = shot(game, [CENTER + r * Math.cos(angle), CLOCK_Y + r * Math.sin(angle)], 0, 0, hand === 1 ? GOLD : BLUE, 'polka', HAND_DELAY);
+        if (b) Object.assign(b, { motion: 'mimikoHand', sway: r, swayPhase: angle, spin: direction * bulletSpeed(game.difficulty, 0.008), fadeAt: HAND_PERIOD + 1 });
+      }
+    }
+  }
+  if (step >= HAND_DELAY && (step - HAND_DELAY) % 30 === 0) game.audio.play('inkTick');
+  if (step >= HAND_DELAY && (step - HAND_DELAY) % period(game, 115) === 0) {
+    fan(game, origin, aimAt(game, origin), 7, 0.22, 1.85, ROSE, 'petal');
+  }
+}
+
+function crossout(game: Game, t: number, origin: Point): void {
+  const beat = period(game, 114);
+  const step = t % beat;
+  if (step === CUT_DELAY) game.audio.play('slash');
+  if (step === 0) {
+    game.audio.play('inkSweep');
+    const tilt = 0.55 + 0.22 * Math.sin(t * 0.02);
+    for (const side of [-1, 1]) {
+      for (let i = -54; i <= 54; i++) {
+        const x = game.px + i * 10 * Math.cos(tilt), y = game.py + side * i * 10 * Math.sin(tilt);
+        if (x < -5 || x > WIDTH + 5 || y < -5 || y > FIELD.h + 5) continue;
+        const b = shot(game, [x, y], 0, 0, ROSE, 'orb', CUT_DELAY);
+        if (b) Object.assign(b, { motion: 'mimikoSlash', fadeAt: CUT_DELAY + 17, launchSoundPending: false });
+      }
+    }
+  }
+  if (step === CUT_DELAY + 8) fan(game, origin, DOWN, limitDensity(game, 15, 23), 0.132, 2.55, GOLD, 'needle');
+}
+
+function pageTurn(game: Game, t: number, origin: Point): void {
+  const beat = period(game, 158);
+  if (t % beat === 0) {
+    const side = sideOf(t / beat);
+    const gap = CENTER + 96 * Math.sin(t * 0.016);
+    game.audio.play('wind');
+    for (let x = 6; x < WIDTH; x += 12) {
+      if (Math.abs(x - gap) < 46) continue;
+      const delay = PAGE_DELAY + Math.floor((side > 0 ? x : WIDTH - x) / 7);
+      const b = shot(game, [x, FIELD.h - 4], -DOWN, 4.3, BLUE, 'petal', delay);
+      if (b) Object.assign(b, { motion: 'mimikoPage', releaseAt: delay + 60, spin: side });
+    }
+  }
+  if (t % beat === 30) fan(game, origin, aimAt(game, origin), 9, 0.21, 2.65, INK, 'orb');
+}
+
+function ghostwriter(game: Game, t: number, origin: Point): void {
+  const beat = period(game, 32);
+  if (t % beat) return;
+  const wave = t / beat;
+  if (wave % 6 === 5) {
+    fan(game, origin, aimAt(game, origin), limitDensity(game, 11, 17), 0.16, 2.6, GOLD, 'needle');
+    return;
+  }
+  game.audio.play('inkTick');
+  const count = limitDensity(game, 9, 13);
+  for (let i = 0; i < count; i++) {
+    const b = shot(game, [game.px, game.py], wave * 0.39 + i * TAU / count, 1.66, ROSE, 'orb', ECHO_DELAY);
+    if (b) {
+      b.motion = 'mimikoEcho';
+      b.fadeAt = ECHO_DELAY + 148;
+      b.gridColumn = i;
+    }
+  }
+}
+
+function autograph(game: Game, t: number, origin: Point): void {
+  const stroke = Math.floor(t / SIGN_PERIOD) % 3;
+  const step = t % SIGN_PERIOD;
+  if (step === 0) game.audio.play('inkSweep');
+  if (stroke !== 1 && step % 4 === 0) {
+    // 筆跡をその場に残し、ループを閉じた瞬間に一斉にほどく。
+    const b = shot(game, origin, 0, 0, step < 150 ? GOLD : ROSE, 'star');
+    if (b) Object.assign(b, { motion: 'mimikoSign', releaseAt: SIGN_PERIOD - step + 1, spin: Math.sin(step * TAU / SIGN_PERIOD), launchSoundPending: false });
+  }
+  if (stroke !== 0 && step % (stroke === 1 ? 75 : 100) === 0) {
+    // 四隅の外から入る輪。下側の切れ目を左右に振り、中心で消して反対側へは抜けさせない。
+    const count = limitDensity(game, 64, 94);
+    const opening = DOWN + Math.sin(t * 0.017) * 0.57;
+    const speed = bulletSpeed(game.difficulty, 2.32);
+    for (let i = 0; i < count; i++) {
+      const angle = TAU * i / count;
+      if (Math.cos(angle - opening) > Math.cos(0.25)) continue;
+      const b = shot(game, [CENTER + 300 * Math.cos(angle), CLOCK_Y + 300 * Math.sin(angle)], angle + Math.PI, 2.32, BLUE, 'polka');
+      if (b) { b.motion = 'mimikoTide'; b.fadeAt = Math.ceil(262 / speed); }
+    }
+  }
+  if (step % period(game, 69) === 0) fan(game, origin, aimAt(game, origin), stroke === 0 ? 11 : 5, 0.19, 2.92, INK, 'needle');
 }
 
 export function emitMimiko(game: Game, pattern: string, t: number): void {
   const origin = game.bossPosition();
   switch (pattern) {
     case 'mimikoDraft': {
-      const beat = period(game, 70);
+      const beat = period(game, 9);
       if (t % beat === 0) {
-        const tilt = Math.sin(t / beat * 0.73) * 0.48;
-        for (const side of [-1, 1]) {
-          fan(game, [origin[0] + side * 24, origin[1]], DOWN + tilt + side * 0.47, limitDensity(game, 9, 14), 0.086, 2.7, side > 0 ? GOLD : BLUE, 'petal');
-        }
+        const tilt = 0.76 * Math.sin(t * 0.048);
+        fan(game, origin, DOWN + tilt, 3, 0.13, 3.1, tilt > 0 ? GOLD : BLUE, 'petal');
       }
+      if (t % (beat * 10) === 0) fan(game, origin, aimAt(game, origin), 7, 0.17, 2.4, INK, 'orb');
       return;
     }
-    case 'mimikoMirror': {
-      const beat = period(game, 96);
-      const step = t % beat;
-      if (step === 0 || step === 15 || step === 30) {
-        for (const side of [-2, -1, 0, 1, 2]) {
-          const bullet = shot(game, [origin[0] + side * 9, origin[1] + 7], DOWN, 4.2, BLUE, 'needle');
-          if (bullet) Object.assign(bullet, { motion: 'mimikoHoming', releaseAt: 55 });
-        }
-      }
-      if (step === Math.round(beat * 0.64) || step === Math.round(beat * 0.82)) {
-        for (const side of [-1, 1]) {
-          fan(game, [origin[0] + side * 15, origin[1]], DOWN + side * (step > beat * 0.75 ? 0.62 : 0.32), limitDensity(game, 8, 13), 0.095, 3.3, GOLD, 'petal');
-        }
-      }
-      return;
-    }
-    case 'mimikoDots':
-      inkSpiral(game, t, origin, 17, 0.28);
-      return;
-    case 'mimikoBlot': {
-      const beat = period(game, 84);
-      const step = t % beat;
-      if (step === 0) {
-        const wave = Math.floor(t / beat);
-        const count = limitDensity(game, 27, 40);
-        for (let i = 0; i < count; i++) {
-          const angle = TAU * i / count + wave * 0.24;
-          const splits = i % 5 === 2;
-          const bullet = shot(game, origin, angle, 2.4, INK, splits ? 'polka' : 'orb');
-          if (bullet) bullet.split = splits;
-        }
-      } else if (step === Math.round(beat * 0.28)) {
-        ring(game, origin, limitDensity(game, 22, 34), t * 0.013, 3.3, GOLD, 'polka');
-      } else if (step === Math.round(beat * 0.66)) {
-        fan(game, origin, aimAt(game, origin), limitDensity(game, 13, 21), 0.11, 3.2, ROSE, 'petal');
-      }
-      return;
-    }
-    case 'mimikoBookmark': {
-      const beat = period(game, 94);
-      const step = t % beat;
-      if (step !== 0 && step !== Math.round(beat * 0.54)) return;
-      const wave = Math.floor(t / beat);
-      const side = step === 0 ? sideOf(wave) : -sideOf(wave);
-      for (let i = 0; i < 7; i++) {
-        if ((i + wave) % 6 === 3) continue;
-        fan(game, [side > 0 ? 6 : WIDTH - 6, 42 + i * 37], Math.atan2(1.65, side * 3.3), 3, 0.11, 3.65, step ? BLUE : GOLD, 'needle', WARNING + i * 3);
-      }
-      if (step === 0) fan(game, origin, DOWN - side * 0.24, limitDensity(game, 17, 24), 0.107, 1.99, INK, 'orb');
-      return;
-    }
-    case 'mimikoWetInk': {
-      const beat = period(game, 120);
-      if (t % beat !== 0) return;
-      const wave = Math.floor(t / beat);
-      for (const [index, point] of wetInkOrigins(wave).entries()) {
-        const offset = wave * 0.35 + index * 0.37;
-        ring(game, point, limitDensity(game, 24, 37), offset, 2.65, index === 1 ? ROSE : INK, 'polka', undefined, 36 + index * 14);
-      }
-      fan(game, origin, aimAt(game, origin), 5, 0.15, 3.5, GOLD, 'needle');
-      return;
-    }
-    case 'mimikoOrbit': {
-      const beat = period(game, 29);
-      if (t % beat !== 0) return;
-      const wave = Math.floor(t / beat);
-      for (const [index, point] of orbitPens(t, origin).entries()) {
-        ring(game, point, limitDensity(game, 17, 25), t * 0.02 + index * 0.2, 2.3 + index * 0.34, index ? BLUE : GOLD, 'petal', undefined, 0, index ? -0.014 : 0.014);
-      }
-      if (wave % 4 === 3) fan(game, origin, aimAt(game, origin), 7, 0.15, 4.4, ROSE, 'needle');
-      return;
-    }
-    case 'mimikoCrossout':
-      crossout(game, t, 78);
-      return;
-    case 'mimikoPageTurn': {
-      const beat = period(game, 93);
-      const step = t % beat;
-      const wave = Math.floor(t / beat);
-      const side = sideOf(wave);
-      if (step % 10 === 0 && step < beat * 0.68) {
-        const row = step / 10;
-        const x = side > 0 ? 9 : WIDTH - 9;
-        fan(game, [x, 43 + row * 27], Math.atan2(1.6 + row * 0.17, side * 3.1), 7, 0.117, 3, row % 2 ? INK : ROSE, 'petal', 20);
-      }
-      if (step === 0) {
-        const gap = { angle: DOWN + side * 0.24, halfWidth: 0.32 };
-        ring(game, origin, limitDensity(game, 26, 38), wave * 0.23, 2.15, GOLD, 'polka', gap);
-      }
-      return;
-    }
-    case 'mimikoPostscript': {
-      const beat = period(game, 68);
-      const step = t % beat;
-      if (step === 0) {
-        const wave = Math.floor(t / beat);
-        const count = limitDensity(game, 20, 27);
-        for (let i = 0; i < count; i++) {
-          const angle = DOWN + (i - (count - 1) / 2) * 0.1 + sideOf(wave) * 0.24;
-          const bullet = shot(game, origin, angle, 2.65, INK, 'orb');
-          if (bullet && i % 2 === wave % 2) Object.assign(bullet, { motion: 'mimikoRedirect', releaseAt: 78 + i * 3 });
-        }
-      }
-      if (step === Math.round(beat * 0.6)) {
-        fan(game, origin, aimAt(game, origin), 15, 0.13, 3.7, BLUE, 'needle');
-      }
-      return;
-    }
-    case 'mimikoColophon': {
-      const { act, local } = finaleAt(t);
-      if (act === 0) {
-        inkSpiral(game, local, origin, 12, 0.29);
-      } else if (act === 1) {
-        crossout(game, local, 66);
-        const beat = period(game, 86);
-        if (local % beat === 0) fan(game, origin, aimAt(game, origin), 13, 0.13, 3.45, INK, 'needle');
-      } else {
-        const beat = period(game, 27);
-        if (local % beat === 0) {
-          for (const [i, point] of orbitPens(local, origin).entries()) {
-            const gap = { angle: DOWN + Math.sin(local * 0.013) * 0.47, halfWidth: 0.35 };
-            ring(game, point, limitDensity(game, 22, 33), local * 0.018 + i * 0.37, 2.6, i ? ROSE : GOLD, 'polka', gap, 0, i ? -0.008 : 0.008);
-          }
-        }
-      }
-    }
+    case 'mimikoMirror': mirror(game, t, origin); break;
+    case 'mimikoDots': drops(game, t, origin); break;
+    case 'mimikoBlot': blossoms(game, t, origin); break;
+    case 'mimikoBookmark': bookmark(game, t, origin); break;
+    case 'mimikoWetInk': wetInk(game, t, origin); break;
+    case 'mimikoOrbit': clock(game, t, origin); break;
+    case 'mimikoCrossout': crossout(game, t, origin); break;
+    case 'mimikoPageTurn': pageTurn(game, t, origin); break;
+    case 'mimikoPostscript': ghostwriter(game, t, origin); break;
+    case 'mimikoColophon': autograph(game, t, origin); break;
   }
 }
 
-function finaleAt(t: number): { act: number; local: number } {
-  const actFrames = 480;
-  return { act: Math.floor(t / actFrames) % 3, local: t % actFrames };
+export function updateMimikoBullet(game: Game, b: Bullet): void {
+  if (b.delay > 0) return;
+  switch (b.motion) {
+    case 'mimikoMirror':
+      if (b.x + b.vx < 6 || b.x + b.vx > WIDTH - 6) {
+        b.vx *= -1;
+        b.rotation = Math.atan2(b.vy, b.vx) - DOWN;
+        b.color = GOLD;
+        b.motion = 'normal';
+        game.audio.play('inkTick');
+        game.spark(b.x, b.y, '#a1efff', 4);
+      }
+      break;
+    case 'mimikoDrop':
+      b.vy += 0.046;
+      if (b.color === BLUE && b.y + b.vy >= FLOOR) {
+        b.vy = -Math.abs(b.vy) * 0.76;
+        b.color = GOLD;
+        game.audio.play('inkDrop');
+        game.spark(b.x, FLOOR, '#ffde88', 5);
+      }
+      break;
+    case 'mimikoSeed':
+      if (b.age === b.releaseAt) {
+        const count = limitDensity(game, 22, 32);
+        game.audio.play('split');
+        for (let i = 0; i < count; i++) {
+          const angle = i * TAU / count;
+          const speed = 2.25 + 0.85 * Math.cos(angle * 5);
+          shot(game, [b.x, b.y], angle + b.age, speed, i % 2 ? ROSE : INK, 'petal');
+        }
+        b.active = false;
+      }
+      break;
+    case 'mimikoHand': {
+      const angle = b.swayPhase + (b.age - HAND_DELAY) * b.spin;
+      b.x = CENTER + b.sway * Math.cos(angle);
+      b.y = CLOCK_Y + b.sway * Math.sin(angle);
+      break;
+    }
+    case 'mimikoPage':
+      if (b.age >= b.releaseAt) {
+        b.vy = Math.min(3.6, b.vy + 0.092);
+        if (b.vy >= 0 && b.color === BLUE) {
+          b.color = GOLD;
+          // 戻りは列を間引いて、次の下からの波と交差しても通れるようにする。
+          if (Math.floor(b.x / 12) % 3 !== 0) b.active = false;
+          b.vx = b.spin * 0.57;
+          game.audio.play('turn');
+        }
+      }
+      break;
+    case 'mimikoSign':
+      if (b.age >= b.releaseAt) {
+        b.vx = b.spin * 0.95;
+        b.vy = Math.min(4.1, b.vy + bulletSpeed(game.difficulty, 0.039));
+      }
+      break;
+  }
 }
 
-export function updateMimikoBullet(game: Game, bullet: Bullet): void {
-  const { motion, age, releaseAt, vx, vy } = bullet;
-  if (motion === 'mimikoRedirect') {
-    if (age === releaseAt - WARNING) {
-      bullet.vx = 0; bullet.vy = 0; bullet.color = GOLD;
-      const angle = aimAt(game, [bullet.x, bullet.y]);
-      bullet.targetX = Math.cos(angle); bullet.targetY = Math.sin(angle);
-      bullet.delay = WARNING;
-    } else if (age >= releaseAt) {
-      const speed = bulletSpeed(game.difficulty, 4);
-      bullet.vx = bullet.targetX * speed; bullet.vy = bullet.targetY * speed;
-      bullet.motion = 'normal';
-      bullet.launchSoundPending = true;
+function drawInk(c: CanvasRenderingContext2D, game: Game, t: number): void {
+  for (const side of [-1, 1]) {
+    c.beginPath();
+    c.moveTo(CENTER + side * CENTER, 0);
+    for (let y = 0; y <= FIELD.h; y += 4) c.lineTo(dryCenter(t, y) + side * DRY_WIDTH, y);
+    c.lineTo(CENTER + side * CENTER, FIELD.h);
+    c.fillStyle = '#32125f8c';
+    c.fill();
+    c.strokeStyle = '#e2b4ffb0';
+    c.stroke();
+    for (let y = t % 32; y < FIELD.h; y += 32) {
+      const x = dryCenter(t, y) + side * (DRY_WIDTH + 5);
+      c.fillStyle = '#d8a0ff78';
+      c.fillRect(x, y, side * 8, 1);
     }
-  } else if (motion === 'mimikoHoming' || motion === 'mimikoCurve') {
-    if (bullet.delay > 0) return;
-    if (age >= releaseAt) { bullet.motion = 'normal'; return; }
-    let angle = bullet.spin;
-    if (motion === 'mimikoHoming') {
-      const difference = aimAt(game, [bullet.x, bullet.y]) - Math.atan2(vy, vx);
-      angle = Math.max(-0.011, Math.min(0.011, Math.atan2(Math.sin(difference), Math.cos(difference))));
-    }
-    const cos = Math.cos(angle), sin = Math.sin(angle);
-    bullet.vx = vx * cos - vy * sin; bullet.vy = vx * sin + vy * cos;
-    if (bullet.kind === 'needle') bullet.rotation = Math.atan2(bullet.vy, bullet.vx) - DOWN;
+  }
+  if (inWetInk(game)) {
+    c.strokeStyle = '#d7a3ff';
+    c.beginPath(); c.arc(game.px, game.py, 20, t * 0.05, t * 0.05 + Math.PI * 1.6); c.stroke();
+  }
+}
+
+function drawClock(c: CanvasRenderingContext2D, game: Game, t: number): void {
+  c.translate(CENTER, CLOCK_Y);
+  c.strokeStyle = '#f2ce8870';
+  c.beginPath();
+  for (let i = 0; i < 60; i++) {
+    c.moveTo(0, 171); c.lineTo(0, i % 5 ? 175 : 183);
+    c.rotate(TAU / 60);
+  }
+  c.stroke();
+  c.beginPath(); c.arc(0, 0, 171, 0, TAU); c.stroke();
+  c.rotate(clockAngle(game, t));
+  for (let i = 0; i < 4; i++) {
+    c.rotate(TAU / 4);
+    c.beginPath(); c.arc(0, 0, 68, 0, 1.3); c.stroke();
   }
 }
 
@@ -267,51 +369,41 @@ export function drawMimikoAttack(c: CanvasRenderingContext2D, game: Game): void 
   const t = game.phaseFrame - 105;
   if (game.boss !== 'mimiko-human' || t < 0) return;
   c.save();
-  const medallion = ([x, y]: Point, radius: number, color: string, alpha: number) => {
-    c.globalAlpha = alpha;
-    c.strokeStyle = color; c.lineWidth = 1;
-    c.beginPath(); c.arc(x, y, radius, 0, TAU); c.stroke();
-    c.beginPath(); c.arc(x, y, radius * 0.69, 0, TAU); c.stroke();
-    c.beginPath();
-    for (let i = 0; i < 8; i++) {
-      const angle = i * TAU / 8 + t * 0.009;
-      const dx = Math.cos(angle) * radius, dy = Math.sin(angle) * radius;
-      c.moveTo(x + dx * 1.06, y + dy * 1.06); c.lineTo(x + dx * 1.23, y + dy * 1.23);
-    }
-    c.stroke();
-  };
-  const origin = game.bossPosition();
-  if (pattern === 'mimikoWetInk') {
-    const beat = period(game, 120);
-    const age = t % beat;
-    for (const [i, point] of wetInkOrigins(Math.floor(t / beat)).entries()) {
-      const release = 36 + i * 14;
-      if (age < release + 10) medallion(point, 10 + Math.min(age, release) * 0.3, '#ffd3a1', 0.34 + Math.sin(age / release * Math.PI) * 0.23);
-    }
-  } else if (pattern === 'mimikoOrbit' || pattern === 'mimikoColophon' && finaleAt(t).act === 2) {
-    const time = pattern === 'mimikoColophon' ? finaleAt(t).local : t;
-    const pens = orbitPens(time, origin);
-    c.strokeStyle = '#e4bf7045'; c.lineWidth = 1;
-    c.beginPath(); c.ellipse(origin[0], origin[1], 71, 28, 0, 0, TAU); c.stroke();
-    for (const [index, point] of pens.entries()) {
-      medallion(point, 12, index === 0 ? '#ffda87' : '#b5edff', 0.72);
-    }
-  }
-  if (pattern === 'mimikoPostscript') {
-    for (const bullet of game.bullets.objects) {
-      if (!bullet.active || bullet.motion !== 'mimikoRedirect' || bullet.delay <= 0) continue;
-      c.globalAlpha = (1 - bullet.delay / WARNING) * 0.6;
-      c.strokeStyle = '#ffe0a1'; c.setLineDash([3, 4]); c.lineWidth = 1;
-      c.beginPath(); c.moveTo(bullet.x, bullet.y); c.lineTo(bullet.x + bullet.targetX * 38, bullet.y + bullet.targetY * 38); c.stroke();
-    }
+  c.lineWidth = 1;
+  if (pattern === 'mimikoWetInk') drawInk(c, game, t);
+  if (pattern === 'mimikoOrbit') drawClock(c, game, t);
+  if (pattern === 'mimikoMirror' || pattern === 'mimikoDots') {
+    c.fillStyle = '#a5eaff99';
+    if (pattern === 'mimikoMirror') {
+      for (const x of [5, WIDTH - 7]) c.fillRect(x, 75, 2, FIELD.h - 75);
+    } else c.fillRect(0, FLOOR, WIDTH, 2);
   }
   if (pattern === 'mimikoColophon') {
-    const { act, local } = finaleAt(t);
-    const pulse = Math.max(0, 1 - local / 55);
-    c.globalAlpha = 0.4 + pulse * 0.5;
-    c.strokeStyle = ['#b783e5', '#92d8ef', '#ffe49a'][act]; c.lineWidth = 1.2;
-    c.beginPath(); c.moveTo(7, 63); c.lineTo(7, FIELD.h - 25); c.moveTo(WIDTH - 7, 63); c.lineTo(WIDTH - 7, FIELD.h - 25); c.stroke();
-    if (pulse > 0) medallion(origin, 22 + local * 2.6, c.strokeStyle, pulse * 0.72);
+    const phase = t % SIGN_PERIOD;
+    const progress = phase / SIGN_PERIOD;
+    c.strokeStyle = '#ffe093b0'; c.lineWidth = 2;
+    c.beginPath(); c.arc(...game.bossPosition(), 31, -DOWN, TAU * progress - DOWN); c.stroke();
   }
+  if (pattern !== 'mimikoOrbit') game.bullets.forEach(b => {
+    if (b.motion === 'mimikoEcho' && b.delay > 0 && b.gridColumn === 0) {
+      const radius = 8 + 22 * b.delay / ECHO_DELAY;
+      c.strokeStyle = '#ffa7d7'; c.lineWidth = 1.5;
+      c.beginPath(); c.arc(b.x, b.y, radius, 0, TAU); c.stroke();
+      c.beginPath(); c.arc(b.x, b.y, 6, 0, TAU); c.stroke();
+    } else if (b.motion === 'mimikoSeed') {
+      c.strokeStyle = '#ffdf8ccc';
+      c.beginPath(); c.arc(b.x, b.y, 7 + 20 * (1 - b.age / b.releaseAt), 0, TAU); c.stroke();
+    } else if (b.motion === 'mimikoSlash') {
+      c.fillStyle = b.delay ? '#ff65964d' : '#ffd6edcc';
+      const width = b.delay ? 3 + 6 * (1 - b.delay / CUT_DELAY) : 11;
+      c.fillRect(b.x - width / 2, b.y - width / 2, width, width);
+    } else if (b.motion === 'mimikoPage' && b.delay > 0) {
+      c.fillStyle = '#8deaff9c';
+      c.fillRect(b.x - 1, b.y, 2, -Math.max(2, 30 - b.delay * 0.55));
+    } else if (b.motion === 'mimikoTide' && b.age < 47 && b.y >= FIELD.h) {
+      const x = CENTER + (b.x - CENTER) * (FIELD.h - CLOCK_Y) / (b.y - CLOCK_Y);
+      c.fillStyle = '#98edff9e'; c.fillRect(x - 3, FIELD.h - 4, 6, 3);
+    }
+  });
   c.restore();
 }

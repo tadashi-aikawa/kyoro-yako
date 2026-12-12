@@ -22,7 +22,7 @@ import { jinraiCloneScene } from './patterns/jinrai-clone';
 import { createIssen, type Issen, issenScene } from './patterns/jinrai-issen';
 import { KISS_FADE, updateJinraiHeart } from './patterns/jinrai-kiss';
 import { type Thunderbolt, type Thunderstorm, thunderPosition } from './patterns/jinrai-thunder';
-import { emitMimiko, updateMimikoBullet } from './patterns/mimiko';
+import { emitMimiko, inWetInk, type MimikoMotion, updateMimikoBullet } from './patterns/mimiko';
 import { dawnPosition, emitMinerva, eyeX, interviewPosition } from './patterns/minerva';
 import { updateStarFlightSource } from './patterns/minerva-flight';
 import { gravityScene } from './patterns/minerva-inquiry';
@@ -40,7 +40,7 @@ import { ULTIMATE_CUTINS, ULTIMATE_SECOND_STAMP, ULTIMATE_TITLE, ultimateCueFram
 
 export type Scene = 'title' | 'difficulty' | 'player' | 'practice' | 'option' | 'help' | 'notebook' | 'letter' | 'stage' | 'arrival' | 'transition' | 'dialogue' | 'gift' | 'departure' | 'clear' | 'pause' | 'gameover' | 'movie' | 'ending' | 'credits';
 type AfterBossMovie = 'jinrai-gift' | 'minerva-finale';
-export interface Bullet { active: boolean; x: number; y: number; vx: number; vy: number; radius: number; kind: 'orb' | 'polka' | 'kunai' | 'needle' | 'petal' | 'star' | 'heart' | 'glyph' | 'keycap'; keyLabel?: string; color: number; grazed: boolean; age: number; split: boolean; delay: number; fadeAt: number; motion: 'normal' | 'recall' | 'wing' | 'minervaRing' | 'eyeFreeze' | 'starOwl' | 'starTrail' | 'jinraiHeart' | 'jinraiSpark' | 'jinraiSakura' | 'etoileOrbit' | 'etoileFall' | 'etokichiRing' | 'keyDrop' | 'enterLine' | 'bookshelf' | 'vanish' | 'tagPull' | 'sweepRadial' | 'chappyYoyo' | 'chappyStitch' | 'chappySugar' | 'gridSnap' | 'layoutGrid' | 'typographyRain' | 'complement' | 'rainbowVeil' | 'bloomRocket' | 'bloomSpark' | 'mimikoHoming' | 'mimikoCurve' | 'mimikoRedirect'; targetX: number; targetY: number; gridColumn: number; gridRow: number; dashWave: number; dashOrder: number; releaseAt: number; sway: number; swayRate: number; swayPhase: number; rotation: number; spin: number; launchSoundPending: boolean; }
+export interface Bullet { active: boolean; x: number; y: number; vx: number; vy: number; radius: number; kind: 'orb' | 'polka' | 'kunai' | 'needle' | 'petal' | 'star' | 'heart' | 'glyph' | 'keycap'; keyLabel?: string; color: number; grazed: boolean; age: number; split: boolean; delay: number; fadeAt: number; motion: 'normal' | 'recall' | 'wing' | 'minervaRing' | 'eyeFreeze' | 'starOwl' | 'starTrail' | 'jinraiHeart' | 'jinraiSpark' | 'jinraiSakura' | 'etoileOrbit' | 'etoileFall' | 'etokichiRing' | 'keyDrop' | 'enterLine' | 'bookshelf' | 'vanish' | 'tagPull' | 'sweepRadial' | 'chappyYoyo' | 'chappyStitch' | 'chappySugar' | 'gridSnap' | 'layoutGrid' | 'typographyRain' | 'complement' | 'rainbowVeil' | 'bloomRocket' | 'bloomSpark' | MimikoMotion; targetX: number; targetY: number; gridColumn: number; gridRow: number; dashWave: number; dashOrder: number; releaseAt: number; sway: number; swayRate: number; swayPhase: number; rotation: number; spin: number; launchSoundPending: boolean; }
 export interface JinraiLaser { x: number; y: number; angle: number; age: number; warning: number; life: number; speed: number; }
 export interface Shot { active: boolean; x: number; y: number; vx: number; vy: number; damage: number; radius: number; homing: boolean; }
 export type WaveKind = 'arc' | 'ring' | 'cross' | 'threeWay' | 'return' | 'sweep' | 'pincer' | 'serpent' | 'orbit' | 'chevron';
@@ -703,7 +703,7 @@ export class Game {
     const length = Math.hypot(dx, dy) || 1;
     const bogTime = this.phase?.pattern === 'neoEncore' && this.encoreCount === 3 ? encoreBogTime(this) : this.phaseFrame - 105;
     const bogged = (this.phase?.pattern === 'dotfiles' || (this.phase?.pattern === 'neoEncore' && this.encoreCount === 3)) && inBog(this.px, this.py, bogTime);
-    const speed = (focus ? 1.65 : 3.65) * (bogged ? 0.55 : 1);
+    const speed = (focus ? 1.65 : 3.65) * (bogged || inWetInk(this) ? 0.55 : 1);
     dx = dx / length * speed; dy = dy / length * speed;
     if (this.phase?.pattern === 'gravityShift') {
       const gravity = gravityScene(this.phaseFrame + 1, this.difficulty);
@@ -1449,7 +1449,7 @@ export class Game {
       }
       const margin = b.motion === 'wing' ? 130 : 25;
       // 宵の誘いは画面外から戻る。通常弾の画面外削除から外し、10秒の寿命で必ず回収する。
-      if (bloomMotion === 'none' && !rainbowMotion && b.motion !== 'jinraiHeart' && b.motion !== 'recall' && (b.x < -margin || b.x > FIELD.w + margin || b.y < -30 || b.y > FIELD.h + 25)) { b.active = false; return; }
+      if (b.motion !== 'mimikoHand' && b.motion !== 'mimikoTide' && bloomMotion === 'none' && !rainbowMotion && b.motion !== 'jinraiHeart' && b.motion !== 'recall' && (b.x < -margin || b.x > FIELD.w + margin || b.y < -30 || b.y > FIELD.h + 25)) { b.active = false; return; }
       // 点滅中に見えない弾へ当たらないよう、消える最後の1秒は無害にする。
       if (b.motion === 'jinraiHeart' && b.age >= b.fadeAt - KISS_FADE) return;
       if (this.invulnFrames > 0 || this.invincible || this.pendingHit >= 0) return;

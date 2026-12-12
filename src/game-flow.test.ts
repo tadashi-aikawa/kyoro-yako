@@ -110,7 +110,7 @@ it('EXTRAは道中・中ボス・道中後半・本ボスを経てタイトル�
   expect(game.debugState).toMatchObject({ scene: 'arrival', bossRole: 'midboss', boss: 'みみこ' });
   reach('dialogue', 120);
   skipTalk();
-  expect(game.debugState).toMatchObject({ spell: '試し書き', bossRole: 'midboss', bgm: 'stage-extra' });
+  expect(game.debugState).toMatchObject({ spell: 'ファースト・ストローク', bossRole: 'midboss', bgm: 'stage-extra' });
   game.skipPhase();
   for (let i = 0; i < 600 && (game.stageFrame < 2711 || game.enemies.count === 0); i++) game.update();
   expect(game.boss).toBeUndefined();

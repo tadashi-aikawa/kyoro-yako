@@ -28,7 +28,7 @@ it('確認済みの2面と専用移動を除く全中ボス・全ボスの技に
   }
 });
 
-it('新しい全軌道は画面上部に収まり、周期をまたいでも位置が飛ばない', () => {
+it('本編は上部、EXTRAは中央を含む範囲で、周期をまたいでも位置が飛ばない', () => {
   for (const phase of [...STAGES.flatMap((stage, index) => midPhases(stage.mid, index + 1)), ...STAGES.flatMap((stage) => stage.phases)]) {
     if (!hasBossMovement(phase.pattern)) continue;
     let previous = patternPosition(phase, 0, [280, 150])!;
@@ -39,10 +39,11 @@ it('新しい全軌道は画面上部に収まり、周期をまたいでも位�
       xs.push(x); ys.push(y); speeds.push(Math.hypot(x - previous[0], y - previous[1]));
       previous = [x, y];
     }
-    expect(Math.min(...xs), phase.pattern).toBeGreaterThanOrEqual(90);
-    expect(Math.max(...xs), phase.pattern).toBeLessThanOrEqual(294);
+    const extra = phase.pattern.startsWith('mimiko');
+    expect(Math.min(...xs), phase.pattern).toBeGreaterThanOrEqual(extra ? 60 : 90);
+    expect(Math.max(...xs), phase.pattern).toBeLessThanOrEqual(extra ? 324 : 294);
     expect(Math.min(...ys), phase.pattern).toBeGreaterThanOrEqual(54);
-    expect(Math.max(...ys), phase.pattern).toBeLessThanOrEqual(phase.pattern === 'final' ? 200 : 172);
+    expect(Math.max(...ys), phase.pattern).toBeLessThanOrEqual(extra ? 265 : phase.pattern === 'final' ? 200 : 172);
     expect(Math.max(...speeds), phase.pattern).toBeLessThan(4);
     // チャッピーは省エネと撃ち込み時間を優先し、静止・小幅移動を使う。
     if (!phase.pattern.startsWith('chappy')) {

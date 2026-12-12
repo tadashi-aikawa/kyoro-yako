@@ -1,11 +1,15 @@
 import type { MediaAssets } from './media-assets';
 
 export type Sound = 'shot' | 'hit' | 'graze' | 'kill' | 'bomb' | 'declare' | 'ultimateStamp' | 'ultimateShine' | 'capture' | 'item' | 'extend'
+  | 'inkDrop' | 'inkTick' | 'inkSweep'
   | 'enemyShot' | 'jinraiShot' | 'jinraiCharge' | 'jinraiRecharge' | 'jinraiCrackle' | 'jinraiWarp' | 'laser' | 'thunder' | 'thunderBurst' | 'ninpo' | 'slash' | 'wind' | 'turn' | 'split' | 'sweepCharge' | 'sweepBurst' | 'prayerCharge' | 'owlRelease' | 'roseCharge' | 'roseBloom' | 'chappySnap' | 'caromTap' | 'fireworkRise' | 'fireworkGrandRise' | 'fireworkBoom';
 const ULTIMATE_SHINE_DURATION = 1.05;
 // 周波数・秒数・波形・終端周波数・音量・最短間隔。
 // 常時鳴る自機ショットを抑え、敵の発射と仕掛けの切り替わりを聞き取れる比率にする。
 const tones: Record<Sound, [number, number, OscillatorType, number, number, number]> = {
+  inkDrop: [355, 0.13, 'sine', 1100, 0.22, 0.095],
+  inkTick: [1960, 0.052, 'triangle', 680, 0.2, 0.14],
+  inkSweep: [120, 0.52, 'triangle', 1397, 0.18, 0.32],
   shot: [820, 0.035, 'triangle', 1107, 0.03, 0.07], hit: [95, 0.32, 'sawtooth', 40, 0.12, 0.025],
   ultimateStamp: [150, 0.28, 'triangle', 52, 1, 0.12], // 周波数・波形は専用バッファで合成し、ここでは秒数・音量・最短間隔だけ使う。
   // 風切り・衝撃・空気音を専用バッファで合成するため、周波数・波形は使わない。

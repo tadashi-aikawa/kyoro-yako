@@ -92,16 +92,16 @@ export const STAGES: Stage[] = [
     title: '余白の書斎 〜 The Margins', boss: 'mimiko-human', mid: 'mimiko-human',
     bgm: 'stage-extra', bossBgm: 'boss-mimiko', colors: ['#18251e', '#48533a', '#ecd187'],
     phases: [
-      phase(EXTRA_STAGE, 'そっくりさんの羽根ペン', 'spell', 'mimikoMirror'),
-      phase(EXTRA_STAGE, 'みずたま乱舞', 'spell', 'mimikoDots'),
-      phase(EXTRA_STAGE, 'インクの花が咲く', 'spell', 'mimikoBlot'),
-      phase(EXTRA_STAGE, 'しおりの挟み撃ち', 'spell', 'mimikoBookmark'),
-      phase(EXTRA_STAGE, '乾くまで触らないで', 'spell', 'mimikoWetInk'),
-      phase(EXTRA_STAGE, 'ふたつのペン先', 'spell', 'mimikoOrbit'),
-      phase(EXTRA_STAGE, '二重線で消して', 'spell', 'mimikoCrossout'),
-      phase(EXTRA_STAGE, '頁めくり', 'spell', 'mimikoPageTurn'),
-      phase(EXTRA_STAGE, '追記はあとから', 'spell', 'mimikoPostscript'),
-      phase(EXTRA_STAGE, '書き尽くせない夜', 'finale', 'mimikoColophon'),
+      phase(EXTRA_STAGE, 'ミラー・リコシェ', 'spell', 'mimikoMirror'),
+      phase(EXTRA_STAGE, 'バウンシー・ドロップス', 'spell', 'mimikoDots'),
+      phase(EXTRA_STAGE, 'インク・ブロッサム', 'spell', 'mimikoBlot'),
+      phase(EXTRA_STAGE, 'ブックマーク・スライダー', 'spell', 'mimikoBookmark'),
+      phase(EXTRA_STAGE, 'ウェット・インク', 'spell', 'mimikoWetInk'),
+      phase(EXTRA_STAGE, 'クロックワーク・ワルツ', 'spell', 'mimikoOrbit'),
+      phase(EXTRA_STAGE, 'クリムゾン・クロス', 'spell', 'mimikoCrossout'),
+      phase(EXTRA_STAGE, 'リバース・ページ', 'spell', 'mimikoPageTurn'),
+      phase(EXTRA_STAGE, 'ゴーストライター', 'spell', 'mimikoPostscript'),
+      phase(EXTRA_STAGE, 'ミッドナイト・サイン', 'finale', 'mimikoColophon'),
     ],
   },
 ];
@@ -114,7 +114,7 @@ export const MID_PHASE: Record<BossId, Phase> = {
   chappy: { ...phase(3, 'スリーピー・ヨーヨー', 'midboss', 'chappyYoyo', 28), hp: 405 },
   claudine: phase(3, '整列', 'midboss', 'space'),
   minerva: phase(5, '予備の仮説', 'midboss', 'sevenRings'),
-  'mimiko-human': phase(EXTRA_STAGE, '試し書き', 'midboss', 'mimikoDraft'),
+  'mimiko-human': phase(EXTRA_STAGE, 'ファースト・ストローク', 'midboss', 'mimikoDraft'),
 };
 export const ETOKICHI_FLASH = phase(1, 'エトキチギャラクシーフラッシュ', 'midboss', 'galaxyFlash');
 export const ETOKICHI_DAWN_PHASES: Phase[] = [

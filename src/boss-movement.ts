@@ -85,18 +85,23 @@ const MOVEMENTS: Record<string, Movement> = {
   owlEye: curve(64, 12, 720, 'eight'),
   recall: curve(100, 12, 510, 'ellipse'),
   starFlight: patrol([[112, -12], [192, 12], [272, -12]], 108, 120),
-  // 一行を書き終えるまで横に進み、次の行へ移るときにだけ深さを変える。
-  mimikoDraft: patrol([[135, -16], [248, 6]], 110, 44),
-  mimikoMirror: patrol([[124, -12], [264, 15]], 92, 36),
-  mimikoDots: curve(68, 15, 550, 'eight'),
-  mimikoBlot: curve(75, 14, 626, 'ellipse'),
-  mimikoBookmark: patrol([[252, -16], [132, 17]], 100, 70),
-  mimikoWetInk: patrol([[124, -18], [258, 17]], 110, 80),
-  mimikoOrbit: curve(60, 16, 600, 'arc'),
-  mimikoCrossout: patrol([[106, -23], [278, -13]], 86, 52),
-  mimikoPageTurn: curve(74, 15, 515, 'ellipse'),
-  mimikoPostscript: patrol([[257, -22], [137, 18]], 100, 52),
-  mimikoColophon: curve(81, 23, 590, 'eight'),
+  mimikoDraft: curve(107, 28, 330, 'eight'),
+  mimikoMirror: patrol([[64, 38], [320, 38]], 104, 42),
+  mimikoDots: curve(106, 50, 390, 'ellipse'),
+  mimikoBlot: patrol([[78, 22], [192, 125], [306, 22]], 76, 46),
+  mimikoBookmark: patrol([[302, -15], [82, 36]], 96, 50),
+  mimikoWetInk: curve(96, 22, 480, 'eight'),
+  // 時計の中心へ降りてから、短針の内側を回る。
+  mimikoOrbit: t => t < 60 ? moveBetween(CENTER, [192, 88], t / 60)
+    : [192 + 38 * Math.sin((t - 60) * 0.013), 88 + 20 * Math.sin((t - 60) * 0.026)],
+  mimikoCrossout: patrol([[70, 115], [306, -18], [314, 115], [78, -18]], 106, 24),
+  mimikoPageTurn: curve(103, 63, 420, 'ellipse'),
+  mimikoPostscript: curve(89, 25, 510, 'arc'),
+  // 1筆を5秒で書く。宣言位置から中央へ降りるのは最初だけ。
+  mimikoColophon: t => {
+    const angle = t * Math.PI / 150;
+    return [192 + 112 * Math.sin(angle), 70 * smooth(Math.min(1, t / 70)) + 57 * Math.sin(angle * 2)];
+  },
 };
 
 export function enterBossX(time: number): number { return MOVEMENTS.enter(time)[0]; }

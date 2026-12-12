@@ -522,10 +522,8 @@ export class Renderer {
       drawMimikoAttack(c, game);
     }
     drawRainbowBullets(c, game);
-    const wetInk = game.phase?.pattern === 'mimikoWetInk';
     game.bullets.forEach((b) => {
-      // 予告は魔法陣だけ描き、同じ座標で待機する水玉を重ねない。
-      if (wetInk && b.kind === 'polka' && b.delay > 0) return;
+      if (b.motion === 'mimikoEcho' && b.delay > 0) return;
       if (b.motion !== 'rainbowVeil' && !drawBloomBullet(c, game, b)) this.bullet(b);
     });
     for (const ring of game.interviewRings) this.interviewRing(ring);
@@ -554,7 +552,8 @@ export class Renderer {
       const eased = 1 - (1 - progress) ** 3;
       const y = 43 + (260 - 43) * (1 - eased);
       const failed = game.hitDuringSpell || game.bombUsed || game.pendingHit >= 0;
-      if (game.boss === 'claudine' && game.phase.pattern === 'final') {
+      // しおりや時計の針が上端まで通るので、EXTRAは攻撃開始時に帯を畳む。
+      if (game.boss === 'claudine' && game.phase.pattern === 'final' || game.boss === 'mimiko-human' && game.phaseFrame >= 105) {
         this.text(game.phase.name, 18, 39, 10, '#fff2dd');
         this.text(failed ? 'Failed' : `BONUS  ${game.spellBonus.toLocaleString()}`, 373, 39, 9, failed ? '#ff9da8' : '#ffe0aa', 'right');
       } else {
